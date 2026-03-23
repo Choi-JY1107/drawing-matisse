@@ -1,0 +1,18 @@
+# Rust
+/lineart-wasm/target/
+/lineart-wasm/pkg/
+Cargo.lock
+
+# Node
+/web/node_modules/
+/web/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

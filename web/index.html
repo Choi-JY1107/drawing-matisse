@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Matisse Drawing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="header">
+        <h1 class="title">Matisse</h1>
+        <p class="subtitle">Transform photographs into pure line</p>
+      </header>
+
+      <section class="step-controls">
+        <label class="debug-toggle">
+          <input type="checkbox" id="debugMode">
+          Debug
+        </label>
+        <button id="nextStepBtn" hidden disabled>Step 3: Blur</button>
+        <span id="stepDesc" hidden>노이즈 제거</span>
+      </section>
+
+      <section class="controls">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <button class="btn-upload" id="uploadBtn">Select Image</button>
+
+        <div class="param-group">
+          <label for="quality">Quality</label>
+          <select id="quality">
+            <option value="0">원본</option>
+            <option value="1200">고품질</option>
+            <option value="800" selected>중간품질</option>
+            <option value="400">저품질</option>
+          </select>
+        </div>
+
+        <div class="param-group">
+          <label for="threshold">Edge</label>
+          <input type="range" id="threshold" min="50" max="95" value="70" />
+          <span id="thresholdVal">70</span>
+        </div>
+
+        <div class="param-group">
+          <label for="simplify">Simplify</label>
+          <input type="range" id="simplify" min="1" max="10" step="0.5" value="3" />
+          <span id="simplifyVal">3.0</span>
+        </div>
+
+        <div class="param-group">
+          <label for="lineCount">Lines</label>
+          <input type="range" id="lineCount" min="1" max="100" value="10" />
+          <span id="lineCountVal">10</span>
+        </div>
+
+        <div class="param-group">
+          <label for="strokeWidth">Stroke</label>
+          <input type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" />
+          <span id="strokeWidthVal">2.0</span>
+        </div>
+      </section>
+
+      <section class="controls clustering-controls">
+        <span class="section-label">Split</span>
+
+        <div class="param-group">
+          <label for="maxJump">Max Jump</label>
+          <input type="range" id="maxJump" min="2" max="30" value="5" />
+          <span id="maxJumpVal">5</span>
+        </div>
+
+      </section>
+
+      <section class="workspace" id="workspace" hidden>
+        <div class="preview-container">
+          <div class="image-frame original">
+            <span class="frame-label">Original</span>
+            <img id="previewImg" alt="Original image" />
+          </div>
+
+          <div class="image-frame result">
+            <span class="frame-label">Drawing</span>
+            <div id="resultContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="status" id="status"></div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
