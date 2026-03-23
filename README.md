@@ -4,19 +4,41 @@
 
 이미지 처리 파이프라인 전체가 Rust → WebAssembly로 구현되어 있어 브라우저에서 서버 없이 실시간으로 동작합니다.
 
-## 처리 파이프라인
+## 프로세스
 
-사진 한 장이 SVG 선화가 되기까지 거치는 단계:
+```
+[사진 업로드]
+    │
+    ▼  front: file.ts → Uint8Array 변환
+    ▼  front: pipeline.ts → 파라미터 수집
+    ▼  front: wasm.ts → process_step() 호출
+    │
+    ════════════ WASM ════════════
+    │
+    ▼  core: decode → 디코드 + 리사이즈
+    │
+    ▼  preprocessing (이미지 → 에지 맵)
+    │    blur → grayscale + gaussian blur
+    │    edge → Sobel 에지 검출
+    │    thinning → 에지 얇게 처리
+    │
+    ▼  tracing (에지 맵 → 폴리라인)
+    │    contour → 연결 영역 탐색 + 선 추적
+    │    simplify → RDP 단순화
+    │    selection → top-N 선택
+    │
+    ▼  rendering (폴리라인 → SVG)
+    │    bezier → Catmull-Rom → Bézier 곡선
+    │    svg → SVG 문자열 생성
+    │
+    ════════════ WASM ════════════
+    │
+    ▼  front: pipeline.ts → SVG를 DOM에 삽입
+    │
+[SVG 선화 렌더링]
+```
 
-1. **Grayscale** — 입력 이미지를 흑백으로 변환
-2. **Gaussian Blur** — 노이즈 제거
-3. **Sobel Edge Detection** — 에지(윤곽선) 검출
-4. **NMS Thinning** — 에지를 1px 두께로 얇게 처리 (선택적)
-5. **Connected Components** — 연결된 에지 픽셀들을 그룹으로 묶기
-6. **Polyline Tracing** — 각 그룹을 순서대로 연결하여 선으로 추적, 큰 점프가 있으면 분리
-7. **RDP Simplification** — Ramer-Douglas-Peucker 알고리즘으로 점 수를 줄여 단순화
-8. **Top-N Selection** — 가장 긴 선 N개만 선택
-9. **Bézier Conversion** — Catmull-Rom 스플라인을 cubic Bézier 곡선으로 변환하여 부드러운 SVG 출력
+상세 파이프라인 문서: [docs/pipeline.md](docs/pipeline.md)
 
 ## 조절 가능한 파라미터
 
