@@ -17,5 +17,7 @@ Cargo.lock
 .DS_Store
 Thumbs.db
 
-# claude
-*/.omc/
+# Claude
+.claude/
+.omc/
+**/.omc/
