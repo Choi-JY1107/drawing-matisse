@@ -1,90 +1,87 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+이 파일은 Claude Code (claude.ai/code)가 이 저장소에서 작업할 때 참고하는 가이드입니다.
 
-## Project Overview
+## 프로젝트 개요
 
-Matisse is a web app that converts photographs into line-art SVG drawings. It uses a Rust/WASM image processing pipeline with a TypeScript frontend.
+사진을 선화(line-art) SVG로 변환하는 웹 앱. Rust/WASM 이미지 처리 파이프라인 + TypeScript 프론트엔드.
 
-## Architecture
+## 아키텍처
 
-Two independent packages in a monorepo, both organized with clean architecture (domain / application / infrastructure layers):
+모노레포 내 두 패키지. 양쪽 모두 클린 아키텍처(domain / application / infrastructure) 적용.
 
-### `core/` — Rust WASM crate
+### `core/` — Rust WASM 크레이트
 
 ```
 src/
-  lib.rs                    # Module declarations only
-  domain/                   # Pure algorithms (no WASM/IO dependencies)
-    point.rs                  Point struct (shared across all modules)
+  lib.rs                    모듈 선언만
+  domain/                   순수 알고리즘 (WASM/IO 의존 없음)
+    point.rs                  Point 구조체 (전 모듈 공유)
     preprocessing/            이미지 → 에지 맵
       blur.rs                   grayscale, gaussian blur
-      edge.rs                   Sobel edge detection
+      edge.rs                   Sobel 에지 검출
       thinning.rs               Zhang-Suen, NMS, erosion
     tracing/                  에지 맵 → 폴리라인
-      contour.rs                connected components, polyline tracing
-      simplify.rs               RDP simplification, curvature filter
-      selection.rs              top-N polyline selection
+      contour.rs                연결 영역 탐색, 폴리라인 추적
+      simplify.rs               RDP 단순화, 곡률 필터
+      selection.rs              top-N 선택
     rendering/                폴리라인 → SVG
       bezier.rs                 Catmull-Rom → cubic Bézier
-      svg.rs                    SVG string generation
+      svg.rs                    SVG 문자열 생성
   application/
-    pipeline.rs               process_image + process_step orchestration
+    pipeline.rs               process_image + process_step 오케스트레이션
   infrastructure/
-    wasm_bindings.rs          #[wasm_bindgen] entry points, console_log
-    decode.rs                 image decode + resize (image crate I/O)
-    debug_output.rs           PNG/base64 encoding, debug visualization
+    wasm_bindings.rs          #[wasm_bindgen] 진입점, console_log
+    decode.rs                 이미지 디코드 + 리사이즈
+    debug_output.rs           PNG/base64 인코딩, 디버그 시각화
 ```
 
-Pipeline steps (3–9): blur → Sobel → thinning → components → trace → RDP → top-N → Bézier → SVG.
-Steps 3–5 return base64 PNG; steps 6–9 return SVG strings.
+파이프라인 (step 3–9): blur → Sobel → thinning → components → trace → RDP → top-N → Bézier → SVG.
+step 3–5는 base64 PNG, step 6–9는 SVG 문자열 반환.
 
-### `front/` — Vite + TypeScript frontend
+### `front/` — Vite + TypeScript 프론트엔드
 
 ```
 src/
-  main.ts                   # Entry point: initWasm + event binding
+  main.ts                   진입점: initWasm + 이벤트 바인딩
   domain/
-    types.ts                  PipelineParams, AppState interfaces
-    constants.ts              step names/descriptions
+    types.ts                  PipelineParams, AppState 인터페이스
+    constants.ts              스텝 이름/설명
   application/
-    state.ts                  app state object
+    state.ts                  앱 상태 객체
     pipeline.ts               runNextStep, runFinalStep, resetSteps
   infrastructure/
-    wasm.ts                   WASM init + typed process_step wrapper
-    file.ts                   file reading, preview, quality options
+    wasm.ts                   WASM 초기화 + 타입 래퍼
+    file.ts                   파일 읽기, 프리뷰, quality 옵션
   ui/
-    dom.ts                    typed DOM element references
+    dom.ts                    타입 지정된 DOM 요소 참조
     status.ts                 showStatus, updateDebugUI, delay
     params.ts                 getParameters, setupParamListener
-  wasm.d.ts                 WASM module type declarations
+  wasm.d.ts                 WASM 모듈 타입 선언
 ```
 
-## Build & Dev Commands
+## 빌드 및 실행
 
-### WASM (requires wasm-pack)
 ```bash
-cd core
-wasm-pack build --target web      # outputs to pkg/
+npm run build:core   # WASM 빌드 (wasm-pack 필요)
+npm run dev          # 프론트 개발 서버
+npm run build        # 전체 빌드 (core + front)
+npm run typecheck    # TypeScript 타입 체크
 ```
 
-### Web frontend
-```bash
-cd front
-npm install
-npm run dev      # Vite dev server
-npm run build    # production build to dist/
-npx tsc --noEmit # type check only
-```
+WASM을 먼저 빌드해야 프론트가 `core/pkg/`에서 import 가능.
 
-### Full rebuild
-Build WASM first, then start the web dev server — the web app imports directly from `core/pkg/`.
+## 코드 컨벤션
 
-## Key Details
+- **클린 코드** 원칙을 따를 것
+- **else 사용 금지** — early return, guard clause 패턴을 사용할 것. `if-else` 대신 조건 불일치 시 즉시 반환
+- **클린 아키텍처** 레이어 준수: domain(순수 로직) → application(오케스트레이션) → infrastructure(외부 I/O, WASM 바인딩)
+- 변경 사항에 대한 문서는 `docs/`에 정리
 
-- Clean architecture layers: domain (pure logic) → application (orchestration) → infrastructure (external I/O, WASM bindings)
-- Vite config (`vite.config.ts`) allows filesystem access to parent directory (`fs.allow: ['..']`) and excludes `core` from dependency optimization
-- The `process_step` WASM function is the single entry point — wrapped with TypeScript types in `infrastructure/wasm.ts`
-- No test framework is configured for either package
-- Rust profile uses `opt-level = "s"` and LTO for small WASM binary size
-- TypeScript strict mode enabled; Vite handles transpilation via esbuild
+## 주요 사항
+
+- Vite 설정(`vite.config.ts`)에서 상위 디렉토리 접근 허용(`fs.allow: ['..']`), `core`를 의존성 최적화에서 제외
+- `process_step` WASM 함수가 단일 진입점 — `infrastructure/wasm.ts`에서 타입 래퍼로 감쌈
+- 테스트 프레임워크 미설정
+- Rust 프로필: `opt-level = "s"` + LTO (작은 WASM 바이너리)
+- TypeScript strict 모드, Vite가 esbuild로 트랜스파일

@@ -42,19 +42,16 @@
 - [Rust](https://rustup.rs/) + [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)
 - [Node.js](https://nodejs.org/)
 
-### WASM 빌드
+### 실행
 
 ```bash
-cd core
-wasm-pack build --target web
+npm run build:core   # WASM 빌드 (최초 1회, core 변경 시)
+npm run dev          # 프론트 개발 서버 (http://localhost:5173)
 ```
 
-### 개발 서버 실행
-
 ```bash
-cd front
-npm install
-npm run dev
+npm run build        # 전체 빌드 (core + front)
+npm run typecheck    # TypeScript 타입 체크
 ```
 
 브라우저에서 이미지를 업로드하면 실시간으로 선화가 생성됩니다. Debug 모드를 켜면 각 파이프라인 단계를 하나씩 확인할 수 있습니다.
@@ -62,13 +59,16 @@ npm run dev
 ## 프로젝트 구조
 
 ```
-core/                  Rust WASM 크레이트 (클린 아키텍처)
-  src/domain/          순수 이미지 처리 알고리즘
-  src/application/     파이프라인 오케스트레이션
-  src/infrastructure/  WASM 바인딩, 이미지 디코드, 디버그 출력
-front/                 Vite + TypeScript 프론트엔드 (클린 아키텍처)
-  src/domain/          타입, 상수
-  src/application/     상태 관리, 파이프라인 실행
-  src/infrastructure/  WASM 래퍼, 파일 핸들링
-  src/ui/              DOM, 상태 표시, 파라미터 컨트롤
+core/                        Rust WASM 크레이트 (클린 아키텍처)
+  src/domain/                순수 이미지 처리 알고리즘
+    preprocessing/             이미지 → 에지 맵 (blur, edge, thinning)
+    tracing/                   에지 맵 → 폴리라인 (contour, simplify, selection)
+    rendering/                 폴리라인 → SVG (bezier, svg)
+  src/application/           파이프라인 오케스트레이션
+  src/infrastructure/        WASM 바인딩, 이미지 디코드, 디버그 출력
+front/                       Vite + TypeScript 프론트엔드 (클린 아키텍처)
+  src/domain/                타입, 상수
+  src/application/           상태 관리, 파이프라인 실행
+  src/infrastructure/        WASM 래퍼, 파일 핸들링
+  src/ui/                    DOM, 상태 표시, 파라미터 컨트롤
 ```
