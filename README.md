@@ -32,7 +32,7 @@
 ## 기술 스택
 
 - **Rust + wasm-pack** — 이미지 처리 (image crate, 자체 구현 Sobel/Gaussian/RDP/Bézier)
-- **Vite + Vanilla JS** — 프론트엔드 (프레임워크 없음)
+- **Vite + TypeScript** — 프론트엔드 (프레임워크 없음)
 - **WebAssembly** — 브라우저 내 고성능 실행
 
 ## 시작하기
@@ -45,14 +45,14 @@
 ### WASM 빌드
 
 ```bash
-cd lineart-wasm
+cd core
 wasm-pack build --target web
 ```
 
 ### 개발 서버 실행
 
 ```bash
-cd web
+cd front
 npm install
 npm run dev
 ```
@@ -62,11 +62,13 @@ npm run dev
 ## 프로젝트 구조
 
 ```
-lineart-wasm/          Rust WASM 크레이트
-  src/lib.rs           전체 이미지 처리 파이프라인
-  pkg/                 wasm-pack 빌드 출력물
-web/                   Vite 프론트엔드
-  src/main.js          WASM 호출 및 UI 로직
-  src/style.css        스타일 (Cormorant Garamond 서체)
-  index.html           메인 페이지
+core/                  Rust WASM 크레이트 (클린 아키텍처)
+  src/domain/          순수 이미지 처리 알고리즘
+  src/application/     파이프라인 오케스트레이션
+  src/infrastructure/  WASM 바인딩, 이미지 디코드, 디버그 출력
+front/                 Vite + TypeScript 프론트엔드 (클린 아키텍처)
+  src/domain/          타입, 상수
+  src/application/     상태 관리, 파이프라인 실행
+  src/infrastructure/  WASM 래퍼, 파일 핸들링
+  src/ui/              DOM, 상태 표시, 파라미터 컨트롤
 ```

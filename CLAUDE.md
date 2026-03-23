@@ -4,41 +4,84 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Matisse is a web app that converts photographs into line-art SVG drawings. It uses a Rust/WASM image processing pipeline with a vanilla JS frontend.
+Matisse is a web app that converts photographs into line-art SVG drawings. It uses a Rust/WASM image processing pipeline with a TypeScript frontend.
 
 ## Architecture
 
-Two independent packages in a monorepo:
+Two independent packages in a monorepo, both organized with clean architecture (domain / application / infrastructure layers):
 
-- **`lineart-wasm/`** — Rust crate compiled to WebAssembly via `wasm-pack`. Contains the entire image processing pipeline in `src/lib.rs`:
-  - Pipeline steps (exposed via `process_step`): decode → grayscale → gaussian blur → Sobel edge detection → (optional NMS thinning) → connected components → polyline tracing with split → RDP simplification → top-N selection → Catmull-Rom to cubic Bézier → SVG output
-  - Steps 3–5 return base64 PNG debug images; steps 6–9 return SVG strings
-  - Modules within lib.rs: `image_processing`, `edge_detection`, `thinning`, `contour`, `simplify`, `selection`, `bezier`, `svg`, `debug_output`
+### `core/` — Rust WASM crate
 
-- **`web/`** — Vite + vanilla JS frontend. Loads the WASM package directly from `../../lineart-wasm/pkg/`. UI is Korean/English bilingual. Has a debug mode for stepping through pipeline stages one at a time.
+```
+src/
+  lib.rs                    # Module declarations only
+  domain/                   # Pure algorithms (no WASM/IO dependencies)
+    point.rs                  Point struct (shared across all modules)
+    image_processing.rs       grayscale, gaussian blur
+    edge_detection.rs         Sobel edge detection
+    thinning.rs               Zhang-Suen, NMS, erosion
+    contour.rs                connected components, polyline tracing
+    simplify.rs               RDP simplification, curvature filter
+    selection.rs              top-N polyline selection
+    bezier.rs                 Catmull-Rom → cubic Bézier
+    svg.rs                    SVG string generation
+  application/
+    pipeline.rs               process_image + process_step orchestration
+  infrastructure/
+    wasm_bindings.rs          #[wasm_bindgen] entry points, console_log
+    decode.rs                 image decode + resize (image crate I/O)
+    debug_output.rs           PNG/base64 encoding, debug visualization
+```
+
+Pipeline steps (3–9): blur → Sobel → thinning → components → trace → RDP → top-N → Bézier → SVG.
+Steps 3–5 return base64 PNG; steps 6–9 return SVG strings.
+
+### `front/` — Vite + TypeScript frontend
+
+```
+src/
+  main.ts                   # Entry point: initWasm + event binding
+  domain/
+    types.ts                  PipelineParams, AppState interfaces
+    constants.ts              step names/descriptions
+  application/
+    state.ts                  app state object
+    pipeline.ts               runNextStep, runFinalStep, resetSteps
+  infrastructure/
+    wasm.ts                   WASM init + typed process_step wrapper
+    file.ts                   file reading, preview, quality options
+  ui/
+    dom.ts                    typed DOM element references
+    status.ts                 showStatus, updateDebugUI, delay
+    params.ts                 getParameters, setupParamListener
+  wasm.d.ts                 WASM module type declarations
+```
 
 ## Build & Dev Commands
 
 ### WASM (requires wasm-pack)
 ```bash
-cd lineart-wasm
-wasm-pack build --target web    # outputs to pkg/
+cd core
+wasm-pack build --target web      # outputs to pkg/
 ```
 
 ### Web frontend
 ```bash
-cd web
+cd front
 npm install
 npm run dev      # Vite dev server
 npm run build    # production build to dist/
+npx tsc --noEmit # type check only
 ```
 
 ### Full rebuild
-Build WASM first, then start the web dev server — the web app imports directly from `lineart-wasm/pkg/`.
+Build WASM first, then start the web dev server — the web app imports directly from `core/pkg/`.
 
 ## Key Details
 
-- Vite config allows filesystem access to parent directory (`fs.allow: ['..']`) and excludes `lineart-wasm` from dependency optimization, since it's a local WASM package
-- The `process_step` function is the single WASM entry point — it takes raw image bytes, a step number (3–9), and all parameters, returning either a base64 PNG string or SVG markup
+- Clean architecture layers: domain (pure logic) → application (orchestration) → infrastructure (external I/O, WASM bindings)
+- Vite config (`vite.config.ts`) allows filesystem access to parent directory (`fs.allow: ['..']`) and excludes `core` from dependency optimization
+- The `process_step` WASM function is the single entry point — wrapped with TypeScript types in `infrastructure/wasm.ts`
 - No test framework is configured for either package
 - Rust profile uses `opt-level = "s"` and LTO for small WASM binary size
+- TypeScript strict mode enabled; Vite handles transpilation via esbuild

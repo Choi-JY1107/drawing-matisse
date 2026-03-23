@@ -7,6 +7,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    exclude: ['lineart-wasm'],
+    exclude: ['core'],
   },
 });

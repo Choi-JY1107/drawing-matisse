@@ -1,11 +1,11 @@
 # Rust
-/lineart-wasm/target/
-/lineart-wasm/pkg/
+/core/target/
+/core/pkg/
 Cargo.lock
 
 # Node
-/web/node_modules/
-/web/dist/
+/front/node_modules/
+/front/dist/
 
 # IDE
 .idea/
@@ -16,3 +16,6 @@ Cargo.lock
 # OS
 .DS_Store
 Thumbs.db
+
+# claude
+*/.omc/
