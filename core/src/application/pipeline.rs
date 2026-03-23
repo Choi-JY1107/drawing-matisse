@@ -1,7 +1,7 @@
 use image::GenericImageView;
 use crate::domain::point::Point;
 use crate::domain::preprocessing::{blur, edge};
-use crate::domain::tracing::{contour, simplify, selection};
+use crate::domain::tracing::{contour, simplify, smooth, selection};
 use crate::domain::rendering::{bezier, svg};
 use crate::infrastructure::{decode, debug_output};
 
@@ -44,6 +44,7 @@ pub fn process(
         .iter()
         .map(|p| simplify::rdp_simplify(p, simplify_epsilon))
         .filter(|p| p.len() >= 2)
+        .map(|p| smooth::chaikin_smooth(&p))
         .collect();
     let selected_indices = selection::select_distributed(&simplified, max_line_count as usize, width, height);
 

@@ -82,7 +82,7 @@
 
 ```
 Quality(해상도)  ──→ decode 단계 리사이즈
-Edge(임계값)     ──→ Sobel 에지 검출 백분위
+Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–120, 기본 90)
 Stroke(두께)     ──→ SVG stroke-width
 ```
 
