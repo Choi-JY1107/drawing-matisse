@@ -1,43 +1,47 @@
+import { process } from '../../../core/pkg/core.js';
 import { STEP_NAMES, STEP_DESCRIPTIONS, FINAL_STEP } from '../domain/constants';
 import { state } from './state';
 import { dom } from '../ui/dom';
 import { showStatus, delay } from '../ui/status';
 import { getParameters } from '../ui/params';
-import { runProcessStep } from '../infrastructure/wasm';
 
 export function resetSteps(): void {
-  state.currentStep = 2;
+  state.currentStep = 0;
   dom.nextStepBtn.disabled = false;
-  dom.nextStepBtn.textContent = `Next: 3. ${STEP_NAMES[3]}`;
-  dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[3]}`;
+  dom.nextStepBtn.textContent = `Next: 1. ${STEP_NAMES[1]}`;
+  dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[1]}`;
   dom.resultContainer.innerHTML = '';
 
   if (!dom.debugModeCheckbox.checked) {
-    runFinalStep();
+    runStep(FINAL_STEP);
   }
 }
 
 function updateStepUI(): void {
-  if (state.currentStep < FINAL_STEP) {
-    const nextStep = state.currentStep + 1;
-    dom.nextStepBtn.textContent = `Next: ${nextStep}. ${STEP_NAMES[nextStep]}`;
-    dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[nextStep]}`;
-  } else {
+  if (state.currentStep >= FINAL_STEP) {
     dom.nextStepBtn.textContent = 'Done';
+    dom.nextStepBtn.disabled = true;
     dom.stepDesc.textContent = '';
+    return;
   }
+
+  const nextStep = state.currentStep + 1;
+  dom.nextStepBtn.textContent = `Next: ${nextStep}. ${STEP_NAMES[nextStep]}`;
+  dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[nextStep]}`;
 }
 
-export async function runNextStep(): Promise<void> {
+export async function runStep(step?: number): Promise<void> {
   if (!state.wasmReady || !state.currentImageBuffer || state.isProcessing) {
     return;
   }
 
-  if (state.currentStep >= FINAL_STEP) {
+  const targetStep = step ?? state.currentStep + 1;
+
+  if (targetStep > FINAL_STEP) {
     return;
   }
 
-  state.currentStep++;
+  state.currentStep = targetStep;
   state.isProcessing = true;
   updateStepUI();
   showStatus('Processing...');
@@ -47,44 +51,27 @@ export async function runNextStep(): Promise<void> {
   try {
     const params = getParameters();
     const startTime = performance.now();
-    const result = runProcessStep(state.currentImageBuffer, state.currentStep, params);
+
+    const result = process(
+      state.currentImageBuffer,
+      targetStep,
+      params.blur,
+      params.threshold,
+      params.simplify,
+      params.lineCount,
+      params.strokeWidth,
+      params.maxJump,
+      params.maxDimension,
+    );
+
     const elapsed = Math.round(performance.now() - startTime);
 
-    if (state.currentStep <= 5) {
-      dom.resultContainer.innerHTML = `<img src="data:image/png;base64,${result}" alt="Step ${state.currentStep}">`;
+    if (targetStep === 1) {
+      dom.resultContainer.innerHTML = `<img src="data:image/png;base64,${result}" alt="Step ${targetStep}">`;
     } else {
       dom.resultContainer.innerHTML = result;
     }
 
-    showStatus(`${elapsed}ms`);
-
-    if (state.currentStep >= FINAL_STEP) {
-      dom.nextStepBtn.disabled = true;
-    }
-  } catch (error) {
-    console.error('Processing error:', error);
-    showStatus(`Error: ${(error as Error).message}`, true);
-  } finally {
-    state.isProcessing = false;
-  }
-}
-
-export async function runFinalStep(): Promise<void> {
-  if (!state.wasmReady || !state.currentImageBuffer || state.isProcessing) {
-    return;
-  }
-
-  state.isProcessing = true;
-  showStatus('Processing...');
-
-  await delay(10);
-
-  try {
-    const params = getParameters();
-    const startTime = performance.now();
-    const result = runProcessStep(state.currentImageBuffer, FINAL_STEP, params);
-    const elapsed = Math.round(performance.now() - startTime);
-    dom.resultContainer.innerHTML = result;
     showStatus(`${elapsed}ms`);
   } catch (error) {
     console.error('Processing error:', error);

@@ -5,11 +5,10 @@ export function getParameters(): PipelineParams {
   return {
     blur: 1.5,
     threshold: parseFloat(dom.thresholdInput.value),
-    simplify: parseFloat(dom.simplifyInput.value),
-    lineCount: parseInt(dom.lineCountInput.value),
+    simplify: 3.0,
+    lineCount: 30,
     strokeWidth: parseFloat(dom.strokeWidthInput.value),
-    maxJump: parseFloat(dom.maxJumpInput.value),
-    thinning: 0,
+    maxJump: 5,
     maxDimension: parseInt(dom.qualityInput.value),
   };
 }

@@ -148,19 +148,35 @@ body {
   background: var(--vermillion);
 }
 
-/* Clustering section */
-.clustering-controls {
-  background: rgba(45, 42, 38, 0.04);
-  border-color: var(--ink-faint);
-  margin-top: -1px;
+.btn-capture {
+  background: var(--vermillion);
 }
 
-.section-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ink-light);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+.btn-capture:hover {
+  background: var(--ink);
+}
+
+.btn-close {
+  background: var(--ink-light);
+}
+
+/* Camera */
+.camera-section {
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.camera-section video {
+  width: 100%;
+  max-width: 640px;
+  background: black;
+}
+
+.camera-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
 }
 
 .param-group {

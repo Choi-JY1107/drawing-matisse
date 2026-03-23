@@ -7,6 +7,7 @@ function getElement<T extends HTMLElement>(id: string): T {
 export const dom = {
   fileInput: getElement<HTMLInputElement>('fileInput'),
   uploadBtn: getElement<HTMLButtonElement>('uploadBtn'),
+  captureBtn: getElement<HTMLButtonElement>('captureBtn'),
   workspace: getElement<HTMLElement>('workspace'),
   previewImg: getElement<HTMLImageElement>('previewImg'),
   resultContainer: getElement<HTMLDivElement>('resultContainer'),
@@ -18,14 +19,14 @@ export const dom = {
 
   qualityInput: getElement<HTMLSelectElement>('quality'),
   thresholdInput: getElement<HTMLInputElement>('threshold'),
-  simplifyInput: getElement<HTMLInputElement>('simplify'),
-  lineCountInput: getElement<HTMLInputElement>('lineCount'),
   strokeWidthInput: getElement<HTMLInputElement>('strokeWidth'),
-  maxJumpInput: getElement<HTMLInputElement>('maxJump'),
 
   thresholdVal: getElement<HTMLSpanElement>('thresholdVal'),
-  simplifyVal: getElement<HTMLSpanElement>('simplifyVal'),
-  lineCountVal: getElement<HTMLSpanElement>('lineCountVal'),
   strokeWidthVal: getElement<HTMLSpanElement>('strokeWidthVal'),
-  maxJumpVal: getElement<HTMLSpanElement>('maxJumpVal'),
+
+  cameraSection: getElement<HTMLElement>('cameraSection'),
+  cameraVideo: getElement<HTMLVideoElement>('cameraVideo'),
+  shutterBtn: getElement<HTMLButtonElement>('shutterBtn'),
+  closeCameraBtn: getElement<HTMLButtonElement>('closeCameraBtn'),
+  captureCanvas: getElement<HTMLCanvasElement>('captureCanvas'),
 };

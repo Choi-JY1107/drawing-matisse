@@ -28,51 +28,39 @@
       <section class="controls">
         <input type="file" id="fileInput" accept="image/*" hidden />
         <button class="btn-upload" id="uploadBtn">Select Image</button>
+        <button class="btn-upload btn-capture" id="captureBtn">Capture</button>
 
         <div class="param-group">
           <label for="quality">Quality</label>
           <select id="quality">
-            <option value="0">원본</option>
-            <option value="1200">고품질</option>
-            <option value="800" selected>중간품질</option>
-            <option value="400">저품질</option>
+            <option value="0">Original</option>
+            <option value="1200">High</option>
+            <option value="800" selected>Medium</option>
+            <option value="400">Low</option>
           </select>
         </div>
 
         <div class="param-group">
           <label for="threshold">Edge</label>
-          <input type="range" id="threshold" min="50" max="95" value="70" />
-          <span id="thresholdVal">70</span>
+          <input type="range" id="threshold" min="80" max="120" value="90" />
+          <span id="thresholdVal">90</span>
         </div>
 
-        <div class="param-group">
-          <label for="simplify">Simplify</label>
-          <input type="range" id="simplify" min="1" max="10" step="0.5" value="3" />
-          <span id="simplifyVal">3.0</span>
-        </div>
-
-        <div class="param-group">
-          <label for="lineCount">Lines</label>
-          <input type="range" id="lineCount" min="1" max="100" value="10" />
-          <span id="lineCountVal">10</span>
-        </div>
-
-        <div class="param-group">
+<div class="param-group">
           <label for="strokeWidth">Stroke</label>
           <input type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" />
           <span id="strokeWidthVal">2.0</span>
         </div>
       </section>
 
-      <section class="controls clustering-controls">
-        <span class="section-label">Split</span>
 
-        <div class="param-group">
-          <label for="maxJump">Max Jump</label>
-          <input type="range" id="maxJump" min="2" max="30" value="5" />
-          <span id="maxJumpVal">5</span>
+      <section class="camera-section" id="cameraSection" hidden>
+        <video id="cameraVideo" autoplay playsinline></video>
+        <div class="camera-controls">
+          <button class="btn-upload" id="shutterBtn">Shoot</button>
+          <button class="btn-upload btn-close" id="closeCameraBtn">Close</button>
         </div>
-
+        <canvas id="captureCanvas" hidden></canvas>
       </section>
 
       <section class="workspace" id="workspace" hidden>

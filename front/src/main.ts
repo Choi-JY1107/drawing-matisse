@@ -1,15 +1,14 @@
-import { STEP_NAMES, STEP_DESCRIPTIONS } from './domain/constants';
+import { STEP_NAMES, STEP_DESCRIPTIONS, FINAL_STEP } from './domain/constants';
 import { state } from './application/state';
 import { dom } from './ui/dom';
 import { updateDebugUI } from './ui/status';
 import { setupParamListener } from './ui/params';
 import { handleFile } from './infrastructure/file';
+import { openCamera, captureFrame, closeCamera } from './infrastructure/camera';
 import { initWasm } from './infrastructure/wasm';
-import { runNextStep, runFinalStep } from './application/pipeline';
+import { runStep } from './application/pipeline';
 
-// ============================================================
 // Event Listeners
-// ============================================================
 
 dom.uploadBtn.addEventListener('click', () => dom.fileInput.click());
 
@@ -18,43 +17,43 @@ dom.fileInput.addEventListener('change', (e) => {
   handleFile(file);
 });
 
-dom.nextStepBtn.addEventListener('click', runNextStep);
+dom.captureBtn.addEventListener('click', openCamera);
+dom.shutterBtn.addEventListener('click', captureFrame);
+dom.closeCameraBtn.addEventListener('click', closeCamera);
+
+dom.nextStepBtn.addEventListener('click', () => runStep());
 
 dom.debugModeCheckbox.addEventListener('change', () => {
   updateDebugUI();
 
   if (!dom.debugModeCheckbox.checked && state.currentImageBuffer) {
-    runFinalStep();
+    runStep(FINAL_STEP);
+    return;
   }
 
   if (dom.debugModeCheckbox.checked && state.currentImageBuffer) {
-    state.currentStep = 2;
+    state.currentStep = 0;
     dom.nextStepBtn.disabled = false;
-    dom.nextStepBtn.textContent = `Next: 3. ${STEP_NAMES[3]}`;
-    dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[3]}`;
+    dom.nextStepBtn.textContent = `Next: 1. ${STEP_NAMES[1]}`;
+    dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[1]}`;
     dom.resultContainer.innerHTML = '';
   }
 });
 
 // Parameter listeners
 setupParamListener(dom.thresholdInput, dom.thresholdVal);
-setupParamListener(dom.simplifyInput, dom.simplifyVal, (v) => parseFloat(v).toFixed(1));
-setupParamListener(dom.lineCountInput, dom.lineCountVal);
 setupParamListener(dom.strokeWidthInput, dom.strokeWidthVal, (v) => parseFloat(v).toFixed(1));
-setupParamListener(dom.maxJumpInput, dom.maxJumpVal);
 
 // Re-run on parameter change (non-debug mode)
-const paramInputs = [dom.thresholdInput, dom.simplifyInput, dom.lineCountInput, dom.strokeWidthInput, dom.maxJumpInput, dom.qualityInput];
+const paramInputs = [dom.thresholdInput, dom.strokeWidthInput, dom.qualityInput];
 paramInputs.forEach(input => {
   input.addEventListener('change', () => {
     if (!dom.debugModeCheckbox.checked && state.currentImageBuffer) {
-      runFinalStep();
+      runStep(FINAL_STEP);
     }
   });
 });
 
-// ============================================================
 // Initialize
-// ============================================================
 
 initWasm();
