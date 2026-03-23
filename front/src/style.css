@@ -148,21 +148,6 @@ body {
   background: var(--vermillion);
 }
 
-/* Clustering section */
-.clustering-controls {
-  background: rgba(45, 42, 38, 0.04);
-  border-color: var(--ink-faint);
-  margin-top: -1px;
-}
-
-.section-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--ink-light);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-
 .param-group {
   display: flex;
   align-items: center;

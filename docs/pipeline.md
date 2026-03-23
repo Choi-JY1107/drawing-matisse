@@ -83,8 +83,7 @@
 ```
 Quality(해상도)  ──→ decode 단계 리사이즈
 Edge(임계값)     ──→ Sobel 에지 검출 백분위
-Simplify(epsilon)──→ RDP 단순화 허용 오차
-Lines(개수)      ──→ top-N 선택
 Stroke(두께)     ──→ SVG stroke-width
-Max Jump(거리)   ──→ 폴리라인 분할 임계 거리
 ```
+
+하드코딩된 내부 파라미터: blur=1.5, simplify=3.0, lineCount=30, maxJump=5

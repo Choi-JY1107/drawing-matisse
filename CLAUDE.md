@@ -77,11 +77,12 @@ WASM을 먼저 빌드해야 프론트가 `core/pkg/`에서 import 가능.
 - **else 사용 금지** — early return, guard clause 패턴을 사용할 것. `if-else` 대신 조건 불일치 시 즉시 반환
 - **클린 아키텍처** 레이어 준수: domain(순수 로직) → application(오케스트레이션) → infrastructure(외부 I/O, WASM 바인딩)
 - 변경 사항에 대한 문서는 `docs/`에 정리
+- **구조, 로직, 기획이 바뀌면 항상 README.md와 docs/ 문서를 함께 업데이트할 것**
 
 ## 주요 사항
 
 - Vite 설정(`vite.config.ts`)에서 상위 디렉토리 접근 허용(`fs.allow: ['..']`), `core`를 의존성 최적화에서 제외
-- `process_step` WASM 함수가 단일 진입점 — `infrastructure/wasm.ts`에서 타입 래퍼로 감쌈
+- `process` WASM 함수가 단일 진입점 (step: 1=preprocessing, 2=tracing, 3=rendering)
 - 테스트 프레임워크 미설정
 - Rust 프로필: `opt-level = "s"` + LTO (작은 WASM 바이너리)
 - TypeScript strict 모드, Vite가 esbuild로 트랜스파일

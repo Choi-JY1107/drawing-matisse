@@ -10,8 +10,7 @@
 [사진 업로드]
     │
     ▼  front: file.ts → Uint8Array 변환
-    ▼  front: pipeline.ts → 파라미터 수집
-    ▼  front: wasm.ts → process_step() 호출
+    ▼  front: pipeline.ts → 파라미터 수집 + process() 호출
     │
     ════════════ WASM ════════════
     │
@@ -46,10 +45,7 @@
 |---------|------|------|
 | Quality | 처리 해상도 (원본/고/중/저) | 0, 400, 800, 1200 |
 | Edge | 에지 검출 임계값 (백분위) | 50–95 |
-| Simplify | RDP 단순화 강도 (epsilon) | 1.0–10.0 |
-| Lines | 선택할 선의 최대 개수 | 1–100 |
 | Stroke | SVG 선 두께 | 1.0–5.0 |
-| Max Jump | 폴리라인 분할 거리 | 2–30 |
 
 ## 기술 스택
 

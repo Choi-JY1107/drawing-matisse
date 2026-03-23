@@ -5,7 +5,6 @@ export interface PipelineParams {
   lineCount: number;
   strokeWidth: number;
   maxJump: number;
-  thinning: number;
   maxDimension: number;
 }
 

@@ -18,14 +18,8 @@ export const dom = {
 
   qualityInput: getElement<HTMLSelectElement>('quality'),
   thresholdInput: getElement<HTMLInputElement>('threshold'),
-  simplifyInput: getElement<HTMLInputElement>('simplify'),
-  lineCountInput: getElement<HTMLInputElement>('lineCount'),
   strokeWidthInput: getElement<HTMLInputElement>('strokeWidth'),
-  maxJumpInput: getElement<HTMLInputElement>('maxJump'),
 
   thresholdVal: getElement<HTMLSpanElement>('thresholdVal'),
-  simplifyVal: getElement<HTMLSpanElement>('simplifyVal'),
-  lineCountVal: getElement<HTMLSpanElement>('lineCountVal'),
   strokeWidthVal: getElement<HTMLSpanElement>('strokeWidthVal'),
-  maxJumpVal: getElement<HTMLSpanElement>('maxJumpVal'),
 };
