@@ -7,6 +7,7 @@ function getElement<T extends HTMLElement>(id: string): T {
 export const dom = {
   fileInput: getElement<HTMLInputElement>('fileInput'),
   uploadBtn: getElement<HTMLButtonElement>('uploadBtn'),
+  captureBtn: getElement<HTMLButtonElement>('captureBtn'),
   workspace: getElement<HTMLElement>('workspace'),
   previewImg: getElement<HTMLImageElement>('previewImg'),
   resultContainer: getElement<HTMLDivElement>('resultContainer'),
@@ -22,4 +23,10 @@ export const dom = {
 
   thresholdVal: getElement<HTMLSpanElement>('thresholdVal'),
   strokeWidthVal: getElement<HTMLSpanElement>('strokeWidthVal'),
+
+  cameraSection: getElement<HTMLElement>('cameraSection'),
+  cameraVideo: getElement<HTMLVideoElement>('cameraVideo'),
+  shutterBtn: getElement<HTMLButtonElement>('shutterBtn'),
+  closeCameraBtn: getElement<HTMLButtonElement>('closeCameraBtn'),
+  captureCanvas: getElement<HTMLCanvasElement>('captureCanvas'),
 };

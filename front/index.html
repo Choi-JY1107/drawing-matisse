@@ -28,6 +28,7 @@
       <section class="controls">
         <input type="file" id="fileInput" accept="image/*" hidden />
         <button class="btn-upload" id="uploadBtn">Select Image</button>
+        <button class="btn-upload btn-capture" id="captureBtn">Capture</button>
 
         <div class="param-group">
           <label for="quality">Quality</label>
@@ -52,6 +53,15 @@
         </div>
       </section>
 
+
+      <section class="camera-section" id="cameraSection" hidden>
+        <video id="cameraVideo" autoplay playsinline></video>
+        <div class="camera-controls">
+          <button class="btn-upload" id="shutterBtn">Shoot</button>
+          <button class="btn-upload btn-close" id="closeCameraBtn">Close</button>
+        </div>
+        <canvas id="captureCanvas" hidden></canvas>
+      </section>
 
       <section class="workspace" id="workspace" hidden>
         <div class="preview-container">

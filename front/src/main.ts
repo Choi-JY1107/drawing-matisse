@@ -4,6 +4,7 @@ import { dom } from './ui/dom';
 import { updateDebugUI } from './ui/status';
 import { setupParamListener } from './ui/params';
 import { handleFile } from './infrastructure/file';
+import { openCamera, captureFrame, closeCamera } from './infrastructure/camera';
 import { initWasm } from './infrastructure/wasm';
 import { runStep } from './application/pipeline';
 
@@ -15,6 +16,10 @@ dom.fileInput.addEventListener('change', (e) => {
   const file = (e.target as HTMLInputElement).files?.[0];
   handleFile(file);
 });
+
+dom.captureBtn.addEventListener('click', openCamera);
+dom.shutterBtn.addEventListener('click', captureFrame);
+dom.closeCameraBtn.addEventListener('click', closeCamera);
 
 dom.nextStepBtn.addEventListener('click', () => runStep());
 

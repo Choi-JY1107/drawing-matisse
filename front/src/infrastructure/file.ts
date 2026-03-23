@@ -14,15 +14,33 @@ export function handleFile(file: File | undefined): void {
   }
 
   readFileAsArrayBuffer(file);
-  displayPreview(file);
+}
+
+export function loadImageBuffer(buffer: Uint8Array, previewUrl: string): void {
+  state.currentImageBuffer = buffer;
+
+  dom.previewImg.src = previewUrl;
+  dom.workspace.hidden = false;
+
+  const img = new Image();
+  img.onload = () => {
+    state.originalImageDimension = Math.max(img.width, img.height);
+    updateQualityOptions();
+    resetSteps();
+  };
+  img.src = previewUrl;
 }
 
 function readFileAsArrayBuffer(file: File): void {
   const reader = new FileReader();
 
   reader.onload = (e) => {
-    state.currentImageBuffer = new Uint8Array(e.target!.result as ArrayBuffer);
-    resetSteps();
+    const buffer = new Uint8Array(e.target!.result as ArrayBuffer);
+    const previewReader = new FileReader();
+    previewReader.onload = (pe) => {
+      loadImageBuffer(buffer, pe.target!.result as string);
+    };
+    previewReader.readAsDataURL(file);
   };
 
   reader.onerror = () => {
@@ -30,24 +48,6 @@ function readFileAsArrayBuffer(file: File): void {
   };
 
   reader.readAsArrayBuffer(file);
-}
-
-function displayPreview(file: File): void {
-  const reader = new FileReader();
-
-  reader.onload = (e) => {
-    dom.previewImg.src = e.target!.result as string;
-    dom.workspace.hidden = false;
-
-    const img = new Image();
-    img.onload = () => {
-      state.originalImageDimension = Math.max(img.width, img.height);
-      updateQualityOptions();
-    };
-    img.src = e.target!.result as string;
-  };
-
-  reader.readAsDataURL(file);
 }
 
 function updateQualityOptions(): void {

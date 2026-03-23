@@ -148,6 +148,37 @@ body {
   background: var(--vermillion);
 }
 
+.btn-capture {
+  background: var(--vermillion);
+}
+
+.btn-capture:hover {
+  background: var(--ink);
+}
+
+.btn-close {
+  background: var(--ink-light);
+}
+
+/* Camera */
+.camera-section {
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.camera-section video {
+  width: 100%;
+  max-width: 640px;
+  background: black;
+}
+
+.camera-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
 .param-group {
   display: flex;
   align-items: center;
