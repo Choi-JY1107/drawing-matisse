@@ -1,10 +1,11 @@
 use image::GrayImage;
 
-pub fn compute_sobel_edges(gray: &GrayImage, threshold_percentile: f64) -> Vec<bool> {
+pub fn compute_sobel_edges(gray: &GrayImage, threshold_percentile: f64) -> (Vec<bool>, Vec<f64>) {
     let (width, height) = gray.dimensions();
     let magnitudes = compute_gradient_magnitudes(gray);
     let threshold = find_threshold(&magnitudes, threshold_percentile);
-    apply_threshold(&magnitudes, threshold, width, height)
+    let edges = apply_threshold(&magnitudes, threshold, width, height);
+    (edges, magnitudes)
 }
 
 /// Sobel with gradient directions (for NMS)

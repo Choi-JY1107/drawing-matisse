@@ -28,7 +28,7 @@ pub fn process(
     // Phase 1: Preprocessing (이미지 → 에지 맵)
     let gray = blur::to_grayscale(&img);
     let blurred = blur::apply_gaussian_blur(&gray, blur_sigma);
-    let edges = edge::compute_sobel_edges(&blurred, edge_threshold);
+    let (edges, magnitudes) = edge::compute_sobel_edges(&blurred, edge_threshold);
 
     if step == 1 {
         return debug_output::edges_to_png_base64(&edges, width, height);
@@ -45,21 +45,77 @@ pub fn process(
         .map(|p| simplify::rdp_simplify(p, simplify_epsilon))
         .filter(|p| p.len() >= 2)
         .collect();
-    let selected = selection::select_top_polylines(&simplified, max_line_count as usize);
+    let selected_indices = selection::select_distributed(&simplified, max_line_count as usize, width, height);
 
     if step == 2 {
-        let selected_owned: Vec<Vec<Point>> = selected.iter().map(|p| (*p).clone()).collect();
-        return debug_output::polylines_to_svg_lines(&selected_owned, width, height, stroke_width);
+        let selected_lines: Vec<Vec<Point>> = selected_indices.iter().map(|&i| simplified[i].clone()).collect();
+        return debug_output::polylines_to_svg_lines(&selected_lines, width, height, stroke_width);
     }
 
-    // Phase 3: Rendering (폴리라인 → SVG)
-    let paths: Vec<String> = selected
+    // Phase 3: Rendering (폴리라인 → SVG, 에지 강도 기반 두께 변화)
+    let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, stroke_width);
+
+    let paths: Vec<(String, f64)> = selected_indices
         .iter()
-        .map(|p| bezier::catmull_rom_to_bezier_path(p))
-        .filter(|s| !s.is_empty())
+        .zip(stroke_weights.iter())
+        .filter_map(|(&i, &sw)| {
+            let path = bezier::catmull_rom_to_bezier_path(&simplified[i]);
+            if path.is_empty() {
+                return None;
+            }
+            Some((path, sw))
+        })
         .collect();
 
-    svg::create_svg(&paths, width, height, stroke_width)
+    svg::create_svg(&paths, width, height)
+}
+
+/// 각 폴리라인의 에지 강도 평균으로 stroke-width 가중치 계산
+fn compute_stroke_weights(
+    polylines: &[Vec<Point>],
+    indices: &[usize],
+    magnitudes: &[f64],
+    width: u32,
+    base_stroke: f64,
+) -> Vec<f64> {
+    let avg_mags: Vec<f64> = indices
+        .iter()
+        .map(|&i| average_magnitude(&polylines[i], magnitudes, width))
+        .collect();
+
+    let max_mag = avg_mags.iter().cloned().fold(0.0_f64, f64::max);
+    if max_mag < 1e-10 {
+        return vec![base_stroke; indices.len()];
+    }
+
+    // 정규화: 0.4 ~ 1.0 범위로 매핑
+    avg_mags
+        .iter()
+        .map(|&m| {
+            let normalized = m / max_mag;
+            base_stroke * (0.4 + 0.6 * normalized)
+        })
+        .collect()
+}
+
+fn average_magnitude(polyline: &[Point], magnitudes: &[f64], width: u32) -> f64 {
+    if polyline.is_empty() {
+        return 0.0;
+    }
+
+    let w = width as usize;
+    let total = magnitudes.len();
+    let sum: f64 = polyline
+        .iter()
+        .map(|p| {
+            let x = p.x as usize;
+            let y = p.y as usize;
+            let idx = y * w + x;
+            if idx < total { magnitudes[idx] } else { 0.0 }
+        })
+        .sum();
+
+    sum / polyline.len() as f64
 }
 
 fn create_error_svg(message: &str) -> String {
