@@ -2,10 +2,9 @@
   "name": "drawing-matisse",
   "private": true,
   "scripts": {
-    "build:core": "cd core && wasm-pack build --target web",
-    "install:front": "cd front && npm install",
+    "build": "cd core && wasm-pack build --target web && cd ../front && npm run build",
     "dev": "cd front && npm run dev",
-    "build": "npm run build:core && cd front && npm run build",
+    "preview": "cd front && npm run preview",
     "typecheck": "cd front && npx tsc --noEmit"
   }
 }

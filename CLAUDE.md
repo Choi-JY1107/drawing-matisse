@@ -63,9 +63,8 @@ src/
 ## 빌드 및 실행
 
 ```bash
-npm run build:core   # WASM 빌드 (wasm-pack 필요)
+npm run build        # 전체 빌드 (core WASM + front)
 npm run dev          # 프론트 개발 서버
-npm run build        # 전체 빌드 (core + front)
 npm run typecheck    # TypeScript 타입 체크
 ```
 

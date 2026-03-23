@@ -63,12 +63,8 @@
 ### 실행
 
 ```bash
-npm run build:core   # WASM 빌드 (최초 1회, core 변경 시)
+npm run build        # 전체 빌드 (core WASM + front)
 npm run dev          # 프론트 개발 서버 (http://localhost:5173)
-```
-
-```bash
-npm run build        # 전체 빌드 (core + front)
 npm run typecheck    # TypeScript 타입 체크
 ```
 
