@@ -1,6 +1,8 @@
 use image::GenericImageView;
 use crate::domain::point::Point;
-use crate::domain::{image_processing, edge_detection, thinning, contour, simplify, selection, bezier, svg};
+use crate::domain::preprocessing::{blur, edge, thinning};
+use crate::domain::tracing::{contour, simplify, selection};
+use crate::domain::rendering::{bezier, svg};
 use crate::infrastructure::{decode, debug_output};
 
 pub fn process_image(
@@ -18,9 +20,9 @@ pub fn process_image(
     };
 
     let (width, height) = img.dimensions();
-    let gray = image_processing::to_grayscale(&img);
-    let blurred = image_processing::apply_gaussian_blur(&gray, blur_sigma);
-    let edges = edge_detection::compute_sobel_edges(&blurred, edge_threshold);
+    let gray = blur::to_grayscale(&img);
+    let blurred = blur::apply_gaussian_blur(&gray, blur_sigma);
+    let edges = edge::compute_sobel_edges(&blurred, edge_threshold);
 
     let components = contour::find_connected_components(&edges, width, height, 50);
 
@@ -65,18 +67,18 @@ pub fn process_step(
     };
 
     let (width, height) = img.dimensions();
-    let gray = image_processing::to_grayscale(&img);
+    let gray = blur::to_grayscale(&img);
 
     // Step 3: Blur
     if step == 3 {
-        let blurred = image_processing::apply_gaussian_blur(&gray, blur_sigma);
+        let blurred = blur::apply_gaussian_blur(&gray, blur_sigma);
         return debug_output::grayscale_to_png_base64(&blurred);
     }
 
-    let blurred = image_processing::apply_gaussian_blur(&gray, blur_sigma);
+    let blurred = blur::apply_gaussian_blur(&gray, blur_sigma);
 
     // Step 4: Sobel Edge
-    let (edges_raw, magnitudes, directions) = edge_detection::compute_sobel_with_directions(&blurred, edge_threshold);
+    let (edges_raw, magnitudes, directions) = edge::compute_sobel_with_directions(&blurred, edge_threshold);
 
     if step == 4 {
         return debug_output::edges_to_png_base64(&edges_raw, width, height);

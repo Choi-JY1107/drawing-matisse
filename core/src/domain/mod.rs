@@ -1,9 +1,4 @@
 pub mod point;
-pub mod image_processing;
-pub mod edge_detection;
-pub mod thinning;
-pub mod contour;
-pub mod simplify;
-pub mod selection;
-pub mod bezier;
-pub mod svg;
+pub mod preprocessing;
+pub mod tracing;
+pub mod rendering;

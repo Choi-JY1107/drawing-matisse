@@ -17,14 +17,17 @@ src/
   lib.rs                    # Module declarations only
   domain/                   # Pure algorithms (no WASM/IO dependencies)
     point.rs                  Point struct (shared across all modules)
-    image_processing.rs       grayscale, gaussian blur
-    edge_detection.rs         Sobel edge detection
-    thinning.rs               Zhang-Suen, NMS, erosion
-    contour.rs                connected components, polyline tracing
-    simplify.rs               RDP simplification, curvature filter
-    selection.rs              top-N polyline selection
-    bezier.rs                 Catmull-Rom → cubic Bézier
-    svg.rs                    SVG string generation
+    preprocessing/            이미지 → 에지 맵
+      blur.rs                   grayscale, gaussian blur
+      edge.rs                   Sobel edge detection
+      thinning.rs               Zhang-Suen, NMS, erosion
+    tracing/                  에지 맵 → 폴리라인
+      contour.rs                connected components, polyline tracing
+      simplify.rs               RDP simplification, curvature filter
+      selection.rs              top-N polyline selection
+    rendering/                폴리라인 → SVG
+      bezier.rs                 Catmull-Rom → cubic Bézier
+      svg.rs                    SVG string generation
   application/
     pipeline.rs               process_image + process_step orchestration
   infrastructure/
