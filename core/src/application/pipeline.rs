@@ -56,10 +56,10 @@ pub fn process(
         return debug_output::polylines_to_svg_lines(&selected_lines, width, height, stroke_width);
     }
 
-    // Phase 3: Rendering (폴리라인 → SVG, 에지 강도 기반 두께 + 원본 색상 파스텔 변환)
+    // Phase 3: Rendering (폴리라인 → SVG)
     let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, stroke_width);
 
-    let paths: Vec<(String, f64, String)> = selected_indices
+    let paths: Vec<(String, f64)> = selected_indices
         .iter()
         .zip(stroke_weights.iter())
         .filter_map(|(&i, &sw)| {
@@ -67,15 +67,16 @@ pub fn process(
             if path.is_empty() {
                 return None;
             }
-            let stroke_color = match color_mode {
-                1 => color::sample_pastel_color(&simplified[i], &img),
-                _ => "black".to_string(),
-            };
-            Some((path, sw, stroke_color))
+            Some((path, sw))
         })
         .collect();
 
-    svg::create_svg(&paths, width, height)
+    if color_mode == 1 {
+        let cells = color::sample_grid_colors(&img);
+        return svg::create_svg_pastel(&paths, &cells, width, height);
+    }
+
+    svg::create_svg_bw(&paths, width, height)
 }
 
 /// 각 폴리라인의 에지 강도 평균으로 stroke-width 가중치 계산

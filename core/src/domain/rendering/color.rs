@@ -1,18 +1,69 @@
 use image::DynamicImage;
 use image::GenericImageView;
-use crate::domain::point::Point;
 
-/// 폴리라인 중심점에서 원본 이미지 색상을 샘플링하고 파스텔 톤으로 변환
-pub fn sample_pastel_color(polyline: &[Point], img: &DynamicImage) -> String {
-    if polyline.is_empty() {
-        return "#b0b0b0".to_string();
+const GRID_COLS: u32 = 8;
+const GRID_ROWS: u32 = 8;
+
+pub struct ColorCell {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    pub color: String,
+}
+
+/// 이미지를 격자로 나누고 각 셀의 평균 색상을 파스텔로 변환
+pub fn sample_grid_colors(img: &DynamicImage) -> Vec<ColorCell> {
+    let (width, height) = img.dimensions();
+    let cell_w = width / GRID_COLS;
+    let cell_h = height / GRID_ROWS;
+
+    let mut cells = Vec::new();
+
+    for row in 0..GRID_ROWS {
+        for col in 0..GRID_COLS {
+            let x = col * cell_w;
+            let y = row * cell_h;
+            let w = if col == GRID_COLS - 1 { width - x } else { cell_w };
+            let h = if row == GRID_ROWS - 1 { height - y } else { cell_h };
+
+            let color = sample_cell_color(img, x, y, w, h);
+            cells.push(ColorCell { x, y, w, h, color });
+        }
     }
 
-    let (w, h) = img.dimensions();
-    let (sum_r, sum_g, sum_b, count) = sample_colors(polyline, img, w, h);
+    cells
+}
+
+/// 셀 영역의 평균 색상을 샘플링하고 파스텔로 변환
+fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> String {
+    let step_x = (w / 4).max(1);
+    let step_y = (h / 4).max(1);
+
+    let mut sum_r = 0.0;
+    let mut sum_g = 0.0;
+    let mut sum_b = 0.0;
+    let mut count = 0;
+
+    let (img_w, img_h) = img.dimensions();
+    let mut sy = y;
+    while sy < y + h {
+        let mut sx = x;
+        while sx < x + w {
+            let px = sx.min(img_w - 1);
+            let py = sy.min(img_h - 1);
+            let pixel = img.get_pixel(px, py);
+            sum_r += pixel[0] as f64;
+            sum_g += pixel[1] as f64;
+            sum_b += pixel[2] as f64;
+            count += 1;
+            sx += step_x;
+        }
+        sy += step_y;
+    }
 
     if count == 0 {
-        return "#b0b0b0".to_string();
+        return "#e8e0d8".to_string();
     }
 
     let avg_r = (sum_r / count as f64) / 255.0;
@@ -29,34 +80,11 @@ pub fn sample_pastel_color(polyline: &[Point], img: &DynamicImage) -> String {
     )
 }
 
-/// 폴리라인의 일부 점에서 색상 샘플링 (최대 20개 점)
-fn sample_colors(polyline: &[Point], img: &DynamicImage, w: u32, h: u32) -> (f64, f64, f64, usize) {
-    let step = (polyline.len() / 20).max(1);
-    let mut sum_r = 0.0;
-    let mut sum_g = 0.0;
-    let mut sum_b = 0.0;
-    let mut count = 0;
-
-    for point in polyline.iter().step_by(step) {
-        let x = (point.x as u32).min(w - 1);
-        let y = (point.y as u32).min(h - 1);
-        let pixel = img.get_pixel(x, y);
-
-        sum_r += pixel[0] as f64;
-        sum_g += pixel[1] as f64;
-        sum_b += pixel[2] as f64;
-        count += 1;
-    }
-
-    (sum_r, sum_g, sum_b, count)
-}
-
-/// RGB → 파스텔 톤 변환 (채도 낮추고 밝기 올림)
 fn to_pastel(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
     let (h, s, l) = rgb_to_hsl(r, g, b);
-    let pastel_s = s * 0.45;
-    let pastel_l = 0.55 + l * 0.3;
-    hsl_to_rgb(h, pastel_s, pastel_l.min(0.85))
+    let pastel_s = s * 0.4;
+    let pastel_l = 0.6 + l * 0.25;
+    hsl_to_rgb(h, pastel_s, pastel_l.min(0.88))
 }
 
 fn rgb_to_hsl(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
