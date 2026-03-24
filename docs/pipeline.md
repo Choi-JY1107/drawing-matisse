@@ -22,7 +22,6 @@
     │  ┌─── preprocessing (이미지 → 에지 맵) ───┐
     │  │  blur.rs      grayscale + gaussian blur │
     │  │  edge.rs      Sobel 에지 검출           │
-    │  │  thinning.rs  에지 얇게 처리 (선택적)    │
     │  └─────────────────────────────────────────┘
     │
     │  ┌─── tracing (에지 맵 → 폴리라인) ───────┐

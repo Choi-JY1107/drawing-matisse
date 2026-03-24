@@ -67,7 +67,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 ```
 core/                          Rust WASM (클린 아키텍처)
   src/domain/
-    preprocessing/               이미지 → 에지 맵 (blur, edge, thinning)
+    preprocessing/               이미지 → 에지 맵 (blur, edge)
     tracing/                     에지 맵 → 폴리라인 (contour, simplify, smooth, selection)
     rendering/                   폴리라인 → SVG (bezier, svg)
   src/application/               파이프라인 오케스트레이션
