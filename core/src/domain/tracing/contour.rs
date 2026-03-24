@@ -1,7 +1,12 @@
-use std::collections::VecDeque;
 use crate::domain::point::Point;
+use std::collections::VecDeque;
 
-pub fn find_connected_components(edges: &[bool], width: u32, height: u32, min_size: usize) -> Vec<Vec<(u32, u32)>> {
+pub fn find_connected_components(
+    edges: &[bool],
+    width: u32,
+    height: u32,
+    min_size: usize,
+) -> Vec<Vec<(u32, u32)>> {
     let w = width as i32;
     let h = height as i32;
     let mut visited = vec![false; edges.len()];
@@ -22,7 +27,13 @@ pub fn find_connected_components(edges: &[bool], width: u32, height: u32, min_si
     components
 }
 
-fn bfs_component(edges: &[bool], visited: &mut [bool], start: usize, w: i32, h: i32) -> Vec<(u32, u32)> {
+fn bfs_component(
+    edges: &[bool],
+    visited: &mut [bool],
+    start: usize,
+    w: i32,
+    h: i32,
+) -> Vec<(u32, u32)> {
     let mut queue = VecDeque::new();
     let mut component = Vec::new();
 
@@ -30,9 +41,14 @@ fn bfs_component(edges: &[bool], visited: &mut [bool], start: usize, w: i32, h: 
     visited[start] = true;
 
     let directions: [(i32, i32); 8] = [
-        (-1, -1), (0, -1), (1, -1),
-        (-1, 0),           (1, 0),
-        (-1, 1),  (0, 1),  (1, 1),
+        (-1, -1),
+        (0, -1),
+        (1, -1),
+        (-1, 0),
+        (1, 0),
+        (-1, 1),
+        (0, 1),
+        (1, 1),
     ];
 
     while let Some(idx) = queue.pop_front() {

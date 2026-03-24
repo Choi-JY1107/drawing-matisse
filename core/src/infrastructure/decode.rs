@@ -17,5 +17,9 @@ pub fn decode_and_resize(buffer: &[u8], max_dimension: u32) -> Option<DynamicIma
         return Some(img);
     }
 
-    Some(img.resize(max_dimension, max_dimension, image::imageops::FilterType::Lanczos3))
+    Some(img.resize(
+        max_dimension,
+        max_dimension,
+        image::imageops::FilterType::Lanczos3,
+    ))
 }

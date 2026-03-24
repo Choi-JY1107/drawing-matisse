@@ -5,8 +5,8 @@
     "build": "cd core && wasm-pack build --target web && cd ../front && npm run build",
     "dev": "cd front && npm run dev",
     "preview": "cd front && npm run preview",
-    "lint": "cd core && cargo clippy --target wasm32-unknown-unknown -- -D warnings && cd ../front && npm run lint && npm run format:check",
-    "format": "cd front && npm run format",
+    "lint": "cd core && cargo fmt --check && cargo clippy --target wasm32-unknown-unknown -- -D warnings && cd ../front && npm run lint && npm run format:check",
+    "format": "cd core && cargo fmt && cd ../front && npm run format",
     "typecheck": "cd front && npx tsc --noEmit"
   }
 }

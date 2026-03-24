@@ -1,7 +1,7 @@
-use image::{GrayImage, Luma, RgbImage, Rgb};
-use std::io::Cursor;
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use crate::domain::point::Point;
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use image::{GrayImage, Luma, Rgb, RgbImage};
+use std::io::Cursor;
 
 pub fn grayscale_to_png_base64(gray: &GrayImage) -> String {
     let mut buf = Cursor::new(Vec::new());
@@ -15,7 +15,10 @@ pub fn edges_to_png_base64(edges: &[bool], width: u32, height: u32) -> String {
     for (i, &is_edge) in edges.iter().enumerate() {
         let x = (i as u32) % width;
         let y = (i as u32) / width;
-        let value = match is_edge { true => 255, false => 0 };
+        let value = match is_edge {
+            true => 255,
+            false => 0,
+        };
         img.put_pixel(x, y, Luma([value]));
     }
 
@@ -75,7 +78,12 @@ fn hsv_to_rgb(h: f64, s: f64, v: f64) -> [u8; 3] {
     ]
 }
 
-pub fn polylines_to_svg_lines(polylines: &[Vec<Point>], width: u32, height: u32, stroke_width: f64) -> String {
+pub fn polylines_to_svg_lines(
+    polylines: &[Vec<Point>],
+    width: u32,
+    height: u32,
+    stroke_width: f64,
+) -> String {
     let mut svg = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {} {}\" width=\"{}\" height=\"{}\">",
         width, height, width, height

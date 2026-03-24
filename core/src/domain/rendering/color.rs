@@ -47,8 +47,14 @@ pub fn sample_grid_colors(img: &DynamicImage) -> Vec<ColorCell> {
         for col in 0..GRID_COLS {
             let x = col * cell_w;
             let y = row * cell_h;
-            let w = match col == GRID_COLS - 1 { true => width - x, false => cell_w };
-            let h = match row == GRID_ROWS - 1 { true => height - y, false => cell_h };
+            let w = match col == GRID_COLS - 1 {
+                true => width - x,
+                false => cell_w,
+            };
+            let h = match row == GRID_ROWS - 1 {
+                true => height - y,
+                false => cell_h,
+            };
 
             let color = sample_cell_color(img, x, y, w, h);
             cells.push(ColorCell { x, y, w, h, color });
@@ -85,7 +91,10 @@ fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> Stri
     }
 
     if count == 0 {
-        return format!("#{:02x}{:02x}{:02x}", GRAY_PASTEL.0, GRAY_PASTEL.1, GRAY_PASTEL.2);
+        return format!(
+            "#{:02x}{:02x}{:02x}",
+            GRAY_PASTEL.0, GRAY_PASTEL.1, GRAY_PASTEL.2
+        );
     }
 
     let avg_r = sum_r / count as f64;
@@ -124,7 +133,11 @@ fn map_to_pastel(r: f64, g: f64, b: f64) -> (u8, u8, u8) {
 
 fn find_nearest_pastel(hue: f64) -> (u8, u8, u8) {
     let mut best_dist = f64::MAX;
-    let mut best = (PASTEL_PALETTE[0].1, PASTEL_PALETTE[0].2, PASTEL_PALETTE[0].3);
+    let mut best = (
+        PASTEL_PALETTE[0].1,
+        PASTEL_PALETTE[0].2,
+        PASTEL_PALETTE[0].3,
+    );
 
     for &(palette_hue, r, g, b) in &PASTEL_PALETTE {
         let dist = hue_distance(hue, palette_hue);
@@ -160,7 +173,10 @@ fn compute_hue(r: f64, g: f64, b: f64) -> f64 {
         _ => 60.0 * ((r - g) / d + 4.0),
     };
 
-    match h < 0.0 { true => h + 360.0, false => h }
+    match h < 0.0 {
+        true => h + 360.0,
+        false => h,
+    }
 }
 
 fn compute_saturation(r: f64, g: f64, b: f64) -> f64 {

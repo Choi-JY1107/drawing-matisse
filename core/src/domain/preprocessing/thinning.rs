@@ -146,10 +146,10 @@ fn quantize_direction(angle: f64) -> (i32, i32, i32, i32) {
     let deg = (angle.to_degrees() + 180.0) % 180.0;
 
     match () {
-        _ if !(22.5..157.5).contains(&deg) => (0, -1, 0, 1),  // Horizontal
-        _ if deg < 67.5 => (1, -1, -1, 1),                     // 45 degree
-        _ if deg < 112.5 => (-1, 0, 1, 0),                     // Vertical
-        _ => (-1, -1, 1, 1),                                    // 135 degree
+        _ if !(22.5..157.5).contains(&deg) => (0, -1, 0, 1), // Horizontal
+        _ if deg < 67.5 => (1, -1, -1, 1),                   // 45 degree
+        _ if deg < 112.5 => (-1, 0, 1, 0),                   // Vertical
+        _ => (-1, -1, 1, 1),                                 // 135 degree
     }
 }
 

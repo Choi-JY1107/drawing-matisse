@@ -9,7 +9,10 @@ pub fn compute_sobel_edges(gray: &GrayImage, threshold_percentile: f64) -> (Vec<
 }
 
 /// Sobel with gradient directions (for NMS)
-pub fn compute_sobel_with_directions(gray: &GrayImage, threshold_percentile: f64) -> (Vec<bool>, Vec<f64>, Vec<f64>) {
+pub fn compute_sobel_with_directions(
+    gray: &GrayImage,
+    threshold_percentile: f64,
+) -> (Vec<bool>, Vec<f64>, Vec<f64>) {
     let (width, height) = gray.dimensions();
     let (magnitudes, directions) = compute_gradients_with_directions(gray);
     let threshold = find_threshold(&magnitudes, threshold_percentile);
@@ -24,16 +27,21 @@ fn compute_gradient_magnitudes(gray: &GrayImage) -> Vec<f64> {
     let mut magnitudes = vec![0.0; (width * height) as usize];
 
     let get_pixel = |x: i32, y: i32| -> f64 {
-        gray.get_pixel(x.clamp(0, w - 1) as u32, y.clamp(0, h - 1) as u32).0[0] as f64
+        gray.get_pixel(x.clamp(0, w - 1) as u32, y.clamp(0, h - 1) as u32)
+            .0[0] as f64
     };
 
     for y in 0..h {
         for x in 0..w {
             let gx = -get_pixel(x - 1, y - 1) - 2.0 * get_pixel(x - 1, y) - get_pixel(x - 1, y + 1)
-                   + get_pixel(x + 1, y - 1) + 2.0 * get_pixel(x + 1, y) + get_pixel(x + 1, y + 1);
+                + get_pixel(x + 1, y - 1)
+                + 2.0 * get_pixel(x + 1, y)
+                + get_pixel(x + 1, y + 1);
 
             let gy = -get_pixel(x - 1, y - 1) - 2.0 * get_pixel(x, y - 1) - get_pixel(x + 1, y - 1)
-                   + get_pixel(x - 1, y + 1) + 2.0 * get_pixel(x, y + 1) + get_pixel(x + 1, y + 1);
+                + get_pixel(x - 1, y + 1)
+                + 2.0 * get_pixel(x, y + 1)
+                + get_pixel(x + 1, y + 1);
 
             magnitudes[(y * w + x) as usize] = (gx * gx + gy * gy).sqrt();
         }
@@ -51,16 +59,21 @@ fn compute_gradients_with_directions(gray: &GrayImage) -> (Vec<f64>, Vec<f64>) {
     let mut directions = vec![0.0; size];
 
     let get_pixel = |x: i32, y: i32| -> f64 {
-        gray.get_pixel(x.clamp(0, w - 1) as u32, y.clamp(0, h - 1) as u32).0[0] as f64
+        gray.get_pixel(x.clamp(0, w - 1) as u32, y.clamp(0, h - 1) as u32)
+            .0[0] as f64
     };
 
     for y in 0..h {
         for x in 0..w {
             let gx = -get_pixel(x - 1, y - 1) - 2.0 * get_pixel(x - 1, y) - get_pixel(x - 1, y + 1)
-                   + get_pixel(x + 1, y - 1) + 2.0 * get_pixel(x + 1, y) + get_pixel(x + 1, y + 1);
+                + get_pixel(x + 1, y - 1)
+                + 2.0 * get_pixel(x + 1, y)
+                + get_pixel(x + 1, y + 1);
 
             let gy = -get_pixel(x - 1, y - 1) - 2.0 * get_pixel(x, y - 1) - get_pixel(x + 1, y - 1)
-                   + get_pixel(x - 1, y + 1) + 2.0 * get_pixel(x, y + 1) + get_pixel(x + 1, y + 1);
+                + get_pixel(x - 1, y + 1)
+                + 2.0 * get_pixel(x, y + 1)
+                + get_pixel(x + 1, y + 1);
 
             let idx = (y * w + x) as usize;
             magnitudes[idx] = (gx * gx + gy * gy).sqrt();

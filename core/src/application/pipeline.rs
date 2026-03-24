@@ -1,9 +1,9 @@
-use image::GenericImageView;
 use crate::domain::point::Point;
 use crate::domain::preprocessing::{blur, edge};
-use crate::domain::tracing::{contour, simplify, smooth, selection};
 use crate::domain::rendering::{bezier, color, svg};
-use crate::infrastructure::{decode, debug_output};
+use crate::domain::tracing::{contour, selection, simplify, smooth};
+use crate::infrastructure::{debug_output, decode};
+use image::GenericImageView;
 
 pub struct PipelineConfig {
     pub step: u32,
@@ -49,15 +49,30 @@ pub fn process(buffer: &[u8], config: &PipelineConfig) -> String {
         .filter(|p| p.len() >= 2)
         .map(|p| smooth::chaikin_smooth(&p))
         .collect();
-    let selected_indices = selection::select_distributed(&simplified, config.max_line_count as usize, width, height);
+    let selected_indices =
+        selection::select_distributed(&simplified, config.max_line_count as usize, width, height);
 
     if config.step == 2 {
-        let selected_lines: Vec<Vec<Point>> = selected_indices.iter().map(|&i| simplified[i].clone()).collect();
-        return debug_output::polylines_to_svg_lines(&selected_lines, width, height, config.stroke_width);
+        let selected_lines: Vec<Vec<Point>> = selected_indices
+            .iter()
+            .map(|&i| simplified[i].clone())
+            .collect();
+        return debug_output::polylines_to_svg_lines(
+            &selected_lines,
+            width,
+            height,
+            config.stroke_width,
+        );
     }
 
     // Phase 3: Rendering (폴리라인 → SVG)
-    let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, config.stroke_width);
+    let stroke_weights = compute_stroke_weights(
+        &simplified,
+        &selected_indices,
+        &magnitudes,
+        width,
+        config.stroke_width,
+    );
 
     let paths: Vec<(String, f64)> = selected_indices
         .iter()

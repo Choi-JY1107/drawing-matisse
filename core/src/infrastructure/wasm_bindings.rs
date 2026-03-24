@@ -1,5 +1,5 @@
-use wasm_bindgen::prelude::*;
 use crate::application::pipeline::{self, PipelineConfig};
+use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
