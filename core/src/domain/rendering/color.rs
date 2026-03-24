@@ -47,8 +47,8 @@ pub fn sample_grid_colors(img: &DynamicImage) -> Vec<ColorCell> {
         for col in 0..GRID_COLS {
             let x = col * cell_w;
             let y = row * cell_h;
-            let w = if col == GRID_COLS - 1 { width - x } else { cell_w };
-            let h = if row == GRID_ROWS - 1 { height - y } else { cell_h };
+            let w = match col == GRID_COLS - 1 { true => width - x, false => cell_w };
+            let h = match row == GRID_ROWS - 1 { true => height - y, false => cell_h };
 
             let color = sample_cell_color(img, x, y, w, h);
             cells.push(ColorCell { x, y, w, h, color });
@@ -154,15 +154,13 @@ fn compute_hue(r: f64, g: f64, b: f64) -> f64 {
         return 0.0;
     }
 
-    let h = if (max - r).abs() < 1e-10 {
-        60.0 * (((g - b) / d) % 6.0)
-    } else if (max - g).abs() < 1e-10 {
-        60.0 * ((b - r) / d + 2.0)
-    } else {
-        60.0 * ((r - g) / d + 4.0)
+    let h = match () {
+        _ if (max - r).abs() < 1e-10 => 60.0 * (((g - b) / d) % 6.0),
+        _ if (max - g).abs() < 1e-10 => 60.0 * ((b - r) / d + 2.0),
+        _ => 60.0 * ((r - g) / d + 4.0),
     };
 
-    if h < 0.0 { h + 360.0 } else { h }
+    match h < 0.0 { true => h + 360.0, false => h }
 }
 
 fn compute_saturation(r: f64, g: f64, b: f64) -> f64 {

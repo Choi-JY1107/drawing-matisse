@@ -69,16 +69,13 @@ fn zhang_suen_pass(edges: &mut [bool], w: i32, h: i32, first_pass: bool) -> usiz
                 continue;
             }
 
-            if first_pass {
-                // First pass: P2 * P4 * P6 = 0 AND P4 * P6 * P8 = 0
-                if p2 * p4 * p6 == 0 && p4 * p6 * p8 == 0 {
-                    to_remove.push(idx);
-                }
-            } else {
-                // Second pass: P2 * P4 * P8 = 0 AND P2 * P6 * P8 = 0
-                if p2 * p4 * p8 == 0 && p2 * p6 * p8 == 0 {
-                    to_remove.push(idx);
-                }
+            let should_remove = match first_pass {
+                true => p2 * p4 * p6 == 0 && p4 * p6 * p8 == 0,
+                false => p2 * p4 * p8 == 0 && p2 * p6 * p8 == 0,
+            };
+
+            if should_remove {
+                to_remove.push(idx);
             }
         }
     }
@@ -148,18 +145,11 @@ fn quantize_direction(angle: f64) -> (i32, i32, i32, i32) {
     // angle in radians, convert to 0-180 range
     let deg = (angle.to_degrees() + 180.0) % 180.0;
 
-    if !(22.5..157.5).contains(&deg) {
-        // Horizontal edge, check vertical neighbors
-        (0, -1, 0, 1)
-    } else if deg < 67.5 {
-        // 45 degree edge
-        (1, -1, -1, 1)
-    } else if deg < 112.5 {
-        // Vertical edge, check horizontal neighbors
-        (-1, 0, 1, 0)
-    } else {
-        // 135 degree edge
-        (-1, -1, 1, 1)
+    match () {
+        _ if !(22.5..157.5).contains(&deg) => (0, -1, 0, 1),  // Horizontal
+        _ if deg < 67.5 => (1, -1, -1, 1),                     // 45 degree
+        _ if deg < 112.5 => (-1, 0, 1, 0),                     // Vertical
+        _ => (-1, -1, 1, 1),                                    // 135 degree
     }
 }
 

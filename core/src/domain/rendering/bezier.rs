@@ -23,10 +23,10 @@ pub fn catmull_rom_to_bezier_path(points: &[Point]) -> String {
 }
 
 fn compute_bezier_control_points(points: &[Point], i: usize) -> (Point, Point) {
-    let p0 = if i > 0 { &points[i - 1] } else { &points[i] };
+    let p0 = match i > 0 { true => &points[i - 1], false => &points[i] };
     let p1 = &points[i];
     let p2 = &points[i + 1];
-    let p3 = if i + 2 < points.len() { &points[i + 2] } else { &points[i + 1] };
+    let p3 = match i + 2 < points.len() { true => &points[i + 2], false => &points[i + 1] };
 
     let cp1 = Point::new(
         p1.x + (p2.x - p0.x) / 6.0,

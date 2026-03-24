@@ -15,7 +15,7 @@ pub fn edges_to_png_base64(edges: &[bool], width: u32, height: u32) -> String {
     for (i, &is_edge) in edges.iter().enumerate() {
         let x = (i as u32) % width;
         let y = (i as u32) / width;
-        let value = if is_edge { 255 } else { 0 };
+        let value = match is_edge { true => 255, false => 0 };
         img.put_pixel(x, y, Luma([value]));
     }
 

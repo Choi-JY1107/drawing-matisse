@@ -111,12 +111,11 @@ fn average_magnitude(polyline: &[Point], magnitudes: &[f64], width: u32) -> f64 
     }
 
     let w = width as usize;
-    let total = magnitudes.len();
     let sum: f64 = polyline
         .iter()
         .map(|p| {
             let idx = p.y as usize * w + p.x as usize;
-            if idx < total { magnitudes[idx] } else { 0.0 }
+            magnitudes.get(idx).copied().unwrap_or(0.0)
         })
         .sum();
 

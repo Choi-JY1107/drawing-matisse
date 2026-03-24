@@ -75,7 +75,11 @@ WASM을 먼저 빌드해야 프론트가 `core/pkg/`에서 import 가능.
 ## 코드 컨벤션
 
 - **클린 코드** 원칙을 따를 것
-- **else 사용 금지** — early return, guard clause 패턴을 사용할 것. `if-else` 대신 조건 불일치 시 즉시 반환
+- **else 사용 금지** — 아래 패턴으로 대체:
+  - 함수 흐름: early return, guard clause
+  - Rust 값 분기: `match true/false =>`, `match () { _ if ... => }`
+  - Rust 배열 접근: `.get().copied().unwrap_or()`
+  - TypeScript: 삼항 연산자 `? :`
 - **클린 아키텍처** 레이어 준수: domain(순수 로직) → application(오케스트레이션) → infrastructure(외부 I/O, WASM 바인딩)
 - 변경 사항에 대한 문서는 `docs/`에 정리
 - **구조, 로직, 기획이 바뀌면 항상 README.md와 docs/ 문서를 함께 업데이트할 것**
