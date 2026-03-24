@@ -13,27 +13,27 @@
   <body>
     <main id="app">
       <header class="header">
-        <h1 class="title">Matisse</h1>
-        <p class="subtitle">Transform photographs into pure line</p>
+        <h1 class="header__title">Matisse</h1>
+        <p class="header__subtitle">Transform photographs into pure line</p>
       </header>
 
-      <section class="step-controls">
-        <label class="debug-toggle">
+      <section class="debug">
+        <label class="debug__toggle">
           <input type="checkbox" id="debugMode">
           Debug
         </label>
-        <button id="nextStepBtn" hidden disabled>Step 3: Blur</button>
-        <span id="stepDesc" hidden>노이즈 제거</span>
+        <button class="debug__step-btn" id="nextStepBtn" hidden disabled>Step 3: Blur</button>
+        <span class="debug__step-desc" id="stepDesc" hidden>노이즈 제거</span>
       </section>
 
       <section class="controls">
         <input type="file" id="fileInput" accept="image/*" hidden />
-        <button class="btn-upload" id="uploadBtn">Select Image</button>
-        <button class="btn-upload btn-capture" id="captureBtn">Capture</button>
+        <button class="controls__upload" id="uploadBtn">Select Image</button>
+        <button class="controls__upload controls__upload--capture" id="captureBtn">Capture</button>
 
-        <div class="param-group">
-          <label for="quality">Quality</label>
-          <select id="quality">
+        <div class="controls__param">
+          <label class="controls__param-label" for="quality">Quality</label>
+          <select class="controls__param-select" id="quality">
             <option value="0">Original</option>
             <option value="1200">High</option>
             <option value="800" selected>Medium</option>
@@ -41,52 +41,51 @@
           </select>
         </div>
 
-        <div class="param-group">
-          <label for="threshold">Edge</label>
-          <input type="range" id="threshold" min="80" max="120" value="90" />
-          <span id="thresholdVal">90</span>
+        <div class="controls__param">
+          <label class="controls__param-label" for="threshold">Edge</label>
+          <input class="controls__param-range" type="range" id="threshold" min="80" max="120" value="90" />
+          <span class="controls__param-value" id="thresholdVal">90</span>
         </div>
 
-        <div class="color-mode-group">
-          <label class="color-radio">
+        <div class="color-mode">
+          <label class="color-mode__option">
             <input type="radio" name="colorMode" value="bw" checked />
-            <span class="color-swatch color-swatch-bw"></span>
+            <span class="color-mode__swatch color-mode__swatch--bw"></span>
             B&W
           </label>
-          <label class="color-radio">
+          <label class="color-mode__option">
             <input type="radio" name="colorMode" value="pastel" />
-            <span class="color-swatch color-swatch-pastel"></span>
+            <span class="color-mode__swatch color-mode__swatch--pastel"></span>
             Pastel
           </label>
         </div>
 
-        <div class="param-group">
-          <label for="strokeWidth">Stroke</label>
-          <input type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" />
-          <span id="strokeWidthVal">2.0</span>
+        <div class="controls__param">
+          <label class="controls__param-label" for="strokeWidth">Stroke</label>
+          <input class="controls__param-range" type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" />
+          <span class="controls__param-value" id="strokeWidthVal">2.0</span>
         </div>
       </section>
 
-
-      <section class="camera-section" id="cameraSection" hidden>
-        <video id="cameraVideo" autoplay playsinline></video>
-        <div class="camera-controls">
-          <button class="btn-upload" id="shutterBtn">Shoot</button>
-          <button class="btn-upload btn-close" id="closeCameraBtn">Close</button>
+      <section class="camera" id="cameraSection" hidden>
+        <video class="camera__video" id="cameraVideo" autoplay playsinline></video>
+        <div class="camera__actions">
+          <button class="camera__btn" id="shutterBtn">Shoot</button>
+          <button class="camera__btn camera__btn--close" id="closeCameraBtn">Close</button>
         </div>
-        <canvas id="captureCanvas" hidden></canvas>
+        <canvas class="camera__canvas" id="captureCanvas" hidden></canvas>
       </section>
 
       <section class="workspace" id="workspace" hidden>
-        <div class="preview-container">
-          <div class="image-frame original">
-            <span class="frame-label">Original</span>
+        <div class="workspace__grid">
+          <div class="workspace__frame workspace__frame--original">
+            <span class="workspace__label">Original</span>
             <img id="previewImg" alt="Original image" />
           </div>
 
-          <div class="image-frame result">
-            <span class="frame-label">Drawing</span>
-            <div id="resultContainer"></div>
+          <div class="workspace__frame workspace__frame--result">
+            <span class="workspace__label">Drawing</span>
+            <div class="workspace__result" id="resultContainer"></div>
           </div>
         </div>
       </section>
