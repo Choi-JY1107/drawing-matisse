@@ -86,7 +86,7 @@ body {
   user-select: none;
 }
 
-.debug__toggle input[type="checkbox"] {
+.debug__toggle input[type='checkbox'] {
   width: 16px;
   height: 16px;
   accent-color: var(--vermillion);
@@ -214,11 +214,11 @@ body {
   user-select: none;
 }
 
-.color-mode__option input[type="radio"] {
+.color-mode__option input[type='radio'] {
   display: none;
 }
 
-.color-mode__option input[type="radio"]:checked + .color-mode__swatch {
+.color-mode__option input[type='radio']:checked + .color-mode__swatch {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

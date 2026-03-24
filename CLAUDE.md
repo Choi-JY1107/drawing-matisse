@@ -65,7 +65,8 @@ src/
 ```bash
 npm run build        # 전체 빌드 (core WASM + front)
 npm run dev          # 프론트 개발 서버
-npm run lint         # 전체 lint (Rust clippy + ESLint)
+npm run lint         # 전체 lint (Rust clippy + ESLint + Prettier check)
+npm run format       # Prettier 자동 포맷
 npm run typecheck    # TypeScript 타입 체크
 ```
 
