@@ -2,7 +2,7 @@ import { dom } from './dom';
 
 export function showStatus(message: string, isError = false): void {
   dom.status.textContent = message;
-  dom.status.className = 'status' + (isError ? ' error' : '');
+  dom.status.className = isError ? 'status status--error' : 'status';
 }
 
 export function updateDebugUI(): void {
@@ -12,5 +12,5 @@ export function updateDebugUI(): void {
 }
 
 export function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

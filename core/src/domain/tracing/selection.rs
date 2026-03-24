@@ -39,7 +39,9 @@ pub fn select_distributed(
     selected.sort_by(|&a, &b| {
         let len_a = scored[a].1;
         let len_b = scored[b].1;
-        len_b.partial_cmp(&len_a).unwrap_or(std::cmp::Ordering::Equal)
+        len_b
+            .partial_cmp(&len_a)
+            .unwrap_or(std::cmp::Ordering::Equal)
     });
     selected.truncate(max_count);
 
@@ -64,7 +66,9 @@ pub fn select_distributed(
 }
 
 fn compute_cell(polyline: &[Point], width: u32, height: u32) -> u32 {
-    let (sum_x, sum_y) = polyline.iter().fold((0.0, 0.0), |(sx, sy), p| (sx + p.x, sy + p.y));
+    let (sum_x, sum_y) = polyline
+        .iter()
+        .fold((0.0, 0.0), |(sx, sy), p| (sx + p.x, sy + p.y));
     let n = polyline.len() as f64;
     let cx = sum_x / n;
     let cy = sum_y / n;

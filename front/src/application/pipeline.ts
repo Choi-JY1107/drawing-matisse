@@ -67,11 +67,10 @@ export async function runStep(step?: number): Promise<void> {
 
     const elapsed = Math.round(performance.now() - startTime);
 
-    if (targetStep === 1) {
-      dom.resultContainer.innerHTML = `<img src="data:image/png;base64,${result}" alt="Step ${targetStep}">`;
-    } else {
-      dom.resultContainer.innerHTML = result;
-    }
+    dom.resultContainer.innerHTML =
+      targetStep === 1
+        ? `<img src="data:image/png;base64,${result}" alt="Step ${targetStep}">`
+        : result;
 
     showStatus(`${elapsed}ms`);
   } catch (error) {

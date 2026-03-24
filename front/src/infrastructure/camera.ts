@@ -31,9 +31,7 @@ export async function captureFrame(): Promise<void> {
 
   ctx.drawImage(video, 0, 0);
 
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/png'),
-  );
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) {
     showStatus('캡처 실패', true);
     return;

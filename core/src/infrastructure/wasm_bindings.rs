@@ -1,5 +1,5 @@
+use crate::application::pipeline::{self, PipelineConfig};
 use wasm_bindgen::prelude::*;
-use crate::application::pipeline;
 
 #[wasm_bindgen]
 extern "C" {
@@ -13,6 +13,7 @@ pub fn init() {
     console_error_panic_hook::set_once();
 }
 
+/// WASM 진입점: JS에서 플랫 파라미터로 받아 PipelineConfig로 변환
 #[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
 pub fn process(
@@ -27,5 +28,16 @@ pub fn process(
     max_dimension: u32,
     color_mode: u32,
 ) -> String {
-    pipeline::process(buffer, step, blur_sigma, edge_threshold, simplify_epsilon, max_line_count, stroke_width, max_jump, max_dimension, color_mode)
+    let config = PipelineConfig {
+        step,
+        blur_sigma,
+        edge_threshold,
+        simplify_epsilon,
+        max_line_count,
+        stroke_width,
+        max_jump,
+        max_dimension,
+        color_mode,
+    };
+    pipeline::process(buffer, &config)
 }

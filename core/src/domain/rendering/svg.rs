@@ -17,7 +17,12 @@ pub fn create_svg_bw(paths: &[(String, f64)], width: u32, height: u32) -> String
 }
 
 /// 파스텔 SVG (블러 처리된 색상 배경 + 검은 선)
-pub fn create_svg_pastel(paths: &[(String, f64)], cells: &[ColorCell], width: u32, height: u32) -> String {
+pub fn create_svg_pastel(
+    paths: &[(String, f64)],
+    cells: &[ColorCell],
+    width: u32,
+    height: u32,
+) -> String {
     let mut svg = svg_header(width, height);
 
     // 블러 필터 정의
