@@ -65,7 +65,7 @@ fn zhang_suen_pass(edges: &mut [bool], w: i32, h: i32, first_pass: bool) -> usiz
             let a = count_transitions(&neighbors);
 
             // Conditions for both passes
-            if b < 2 || b > 6 || a != 1 {
+            if !(2..=6).contains(&b) || a != 1 {
                 continue;
             }
 
@@ -148,7 +148,7 @@ fn quantize_direction(angle: f64) -> (i32, i32, i32, i32) {
     // angle in radians, convert to 0-180 range
     let deg = (angle.to_degrees() + 180.0) % 180.0;
 
-    if deg < 22.5 || deg >= 157.5 {
+    if !(22.5..157.5).contains(&deg) {
         // Horizontal edge, check vertical neighbors
         (0, -1, 0, 1)
     } else if deg < 67.5 {

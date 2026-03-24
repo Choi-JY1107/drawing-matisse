@@ -13,6 +13,7 @@ pub fn init() {
     console_error_panic_hook::set_once();
 }
 
+#[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
 pub fn process(
     buffer: &[u8],
@@ -24,6 +25,7 @@ pub fn process(
     stroke_width: f64,
     max_jump: f64,
     max_dimension: u32,
+    color_mode: u32,
 ) -> String {
-    pipeline::process(buffer, step, blur_sigma, edge_threshold, simplify_epsilon, max_line_count, stroke_width, max_jump, max_dimension)
+    pipeline::process(buffer, step, blur_sigma, edge_threshold, simplify_epsilon, max_line_count, stroke_width, max_jump, max_dimension, color_mode)
 }

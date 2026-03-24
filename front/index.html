@@ -47,7 +47,20 @@
           <span id="thresholdVal">90</span>
         </div>
 
-<div class="param-group">
+        <div class="color-mode-group">
+          <label class="color-radio">
+            <input type="radio" name="colorMode" value="bw" checked />
+            <span class="color-swatch color-swatch-bw"></span>
+            B&W
+          </label>
+          <label class="color-radio">
+            <input type="radio" name="colorMode" value="pastel" />
+            <span class="color-swatch color-swatch-pastel"></span>
+            Pastel
+          </label>
+        </div>
+
+        <div class="param-group">
           <label for="strokeWidth">Stroke</label>
           <input type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" />
           <span id="strokeWidthVal">2.0</span>

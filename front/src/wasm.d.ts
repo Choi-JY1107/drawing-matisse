@@ -10,5 +10,6 @@ declare module '../../core/pkg/core.js' {
     stroke_width: number,
     max_jump: number,
     max_dimension: number,
+    color_mode: number,
   ): string;
 }

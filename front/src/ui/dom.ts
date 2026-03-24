@@ -18,6 +18,7 @@ export const dom = {
   stepDesc: getElement<HTMLSpanElement>('stepDesc'),
 
   qualityInput: getElement<HTMLSelectElement>('quality'),
+  colorModeRadios: document.querySelectorAll<HTMLInputElement>('input[name="colorMode"]'),
   thresholdInput: getElement<HTMLInputElement>('threshold'),
   strokeWidthInput: getElement<HTMLInputElement>('strokeWidth'),
 

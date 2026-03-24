@@ -6,6 +6,7 @@ export interface PipelineParams {
   strokeWidth: number;
   maxJump: number;
   maxDimension: number;
+  colorMode: number;
 }
 
 export interface AppState {

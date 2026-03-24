@@ -2,11 +2,13 @@ use image::GenericImageView;
 use crate::domain::point::Point;
 use crate::domain::preprocessing::{blur, edge};
 use crate::domain::tracing::{contour, simplify, smooth, selection};
-use crate::domain::rendering::{bezier, svg};
+use crate::domain::rendering::{bezier, color, svg};
 use crate::infrastructure::{decode, debug_output};
 
 /// 단일 파이프라인 진입점.
 /// step: 1=preprocessing, 2=tracing, 3=rendering(기본)
+/// color_mode: 0=흑백, 1=파스텔
+#[allow(clippy::too_many_arguments)]
 pub fn process(
     buffer: &[u8],
     step: u32,
@@ -17,6 +19,7 @@ pub fn process(
     stroke_width: f64,
     max_jump: f64,
     max_dimension: u32,
+    color_mode: u32,
 ) -> String {
     let img = match decode::decode_and_resize(buffer, max_dimension) {
         Some(i) => i,
@@ -53,7 +56,7 @@ pub fn process(
         return debug_output::polylines_to_svg_lines(&selected_lines, width, height, stroke_width);
     }
 
-    // Phase 3: Rendering (폴리라인 → SVG, 에지 강도 기반 두께 변화)
+    // Phase 3: Rendering (폴리라인 → SVG)
     let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, stroke_width);
 
     let paths: Vec<(String, f64)> = selected_indices
@@ -68,7 +71,12 @@ pub fn process(
         })
         .collect();
 
-    svg::create_svg(&paths, width, height)
+    if color_mode == 1 {
+        let cells = color::sample_grid_colors(&img);
+        return svg::create_svg_pastel(&paths, &cells, width, height);
+    }
+
+    svg::create_svg_bw(&paths, width, height)
 }
 
 /// 각 폴리라인의 에지 강도 평균으로 stroke-width 가중치 계산

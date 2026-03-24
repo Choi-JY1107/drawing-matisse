@@ -54,6 +54,14 @@ paramInputs.forEach(input => {
   });
 });
 
+dom.colorModeRadios.forEach(radio => {
+  radio.addEventListener('change', () => {
+    if (!dom.debugModeCheckbox.checked && state.currentImageBuffer) {
+      runStep(FINAL_STEP);
+    }
+  });
+});
+
 // Initialize
 
 initWasm();

@@ -148,6 +148,47 @@ body {
   background: var(--vermillion);
 }
 
+/* Color Mode Radio */
+.color-mode-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.color-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--ink-light);
+  user-select: none;
+}
+
+.color-radio input[type="radio"] {
+  display: none;
+}
+
+.color-radio input[type="radio"]:checked + .color-swatch {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.color-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.color-swatch-bw {
+  background: var(--ink);
+}
+
+.color-swatch-pastel {
+  background: linear-gradient(135deg, #f4a0a0, #f4d4a0, #a0f4a0, #a0d4f4, #c4a0f4);
+}
+
 .btn-capture {
   background: var(--vermillion);
 }

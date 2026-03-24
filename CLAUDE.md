@@ -65,6 +65,7 @@ src/
 ```bash
 npm run build        # 전체 빌드 (core WASM + front)
 npm run dev          # 프론트 개발 서버
+npm run lint         # 전체 lint (Rust clippy + ESLint)
 npm run typecheck    # TypeScript 타입 체크
 ```
 
@@ -77,6 +78,7 @@ WASM을 먼저 빌드해야 프론트가 `core/pkg/`에서 import 가능.
 - **클린 아키텍처** 레이어 준수: domain(순수 로직) → application(오케스트레이션) → infrastructure(외부 I/O, WASM 바인딩)
 - 변경 사항에 대한 문서는 `docs/`에 정리
 - **구조, 로직, 기획이 바뀌면 항상 README.md와 docs/ 문서를 함께 업데이트할 것**
+- **커밋 전에 반드시 `npm run lint` 실행** — Rust clippy + ESLint 통과 필수
 
 ## 주요 사항
 
