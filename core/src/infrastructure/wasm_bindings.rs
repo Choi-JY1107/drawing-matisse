@@ -13,6 +13,7 @@ pub fn init() {
     console_error_panic_hook::set_once();
 }
 
+#[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
 pub fn process(
     buffer: &[u8],

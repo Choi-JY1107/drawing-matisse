@@ -26,6 +26,7 @@
 ```bash
 npm run build   # 전체 빌드 (core WASM + front)
 npm run dev     # 개발 서버 → http://localhost:5173
+npm run lint    # 전체 lint (Rust clippy + ESLint)
 ```
 
 ## 처리 파이프라인

@@ -19,10 +19,10 @@ fn build_gaussian_kernel(size: usize, sigma: f64) -> Vec<f64> {
     let mut kernel = vec![0.0; size];
     let mut sum = 0.0;
 
-    for i in 0..size {
+    for (i, k) in kernel.iter_mut().enumerate() {
         let x = i as f64 - half as f64;
         let val = (-x * x / (2.0 * sigma * sigma)).exp();
-        kernel[i] = val;
+        *k = val;
         sum += val;
     }
 

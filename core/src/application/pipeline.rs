@@ -8,6 +8,7 @@ use crate::infrastructure::{decode, debug_output};
 /// 단일 파이프라인 진입점.
 /// step: 1=preprocessing, 2=tracing, 3=rendering(기본)
 /// color_mode: 0=흑백, 1=파스텔
+#[allow(clippy::too_many_arguments)]
 pub fn process(
     buffer: &[u8],
     step: u32,
