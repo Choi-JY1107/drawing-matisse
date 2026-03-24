@@ -12,7 +12,30 @@ pub struct ColorCell {
     pub color: String,
 }
 
-/// 이미지를 격자로 나누고 각 셀의 평균 색상을 파스텔로 변환
+/// 파스텔 팔레트: (hue 기준각도, R, G, B)
+const PASTEL_PALETTE: [(f64, u8, u8, u8); 17] = [
+    (0.0, 0xFF, 0x9E, 0x9B),   // 빨강 → 연분홍
+    (15.0, 0xFF, 0xA9, 0x8F),  // 주홍 → 피치
+    (30.0, 0xFF, 0xD0, 0xA1),  // 오렌지 → 연오렌지
+    (40.0, 0xFF, 0xE0, 0xC6),  // 피치 → 크림
+    (50.0, 0xFF, 0xF5, 0x6E),  // 황금 → 밝은 노랑
+    (60.0, 0xFF, 0xFA, 0x82),  // 노랑 → 연노랑
+    (90.0, 0xBC, 0xFF, 0x66),  // 연두 → 라임
+    (120.0, 0x68, 0xD1, 0x68), // 초록 → 연초록
+    (150.0, 0x98, 0xEB, 0xDC), // 민트 → 연민트
+    (170.0, 0x46, 0xD2, 0xD2), // 틸 → 연틸
+    (190.0, 0xAC, 0xF3, 0xFF), // 시안 → 연시안
+    (210.0, 0x93, 0xDA, 0xFF), // 하늘 → 연하늘
+    (230.0, 0xBE, 0xCD, 0xFF), // 파랑 → 연파랑
+    (270.0, 0xFF, 0xAA, 0xFF), // 보라 → 연보라
+    (300.0, 0xFF, 0x82, 0xFF), // 마젠타 → 연마젠타
+    (330.0, 0xFF, 0xB6, 0xC1), // 핑크 → 연핑크
+    (360.0, 0xFF, 0x9E, 0x9B), // wrap-around (빨강)
+];
+
+const GRAY_PASTEL: (u8, u8, u8) = (0xE6, 0xE6, 0xE6);
+
+/// 이미지를 격자로 나누고 각 셀의 평균 색상을 파스텔 팔레트에서 매핑
 pub fn sample_grid_colors(img: &DynamicImage) -> Vec<ColorCell> {
     let (width, height) = img.dimensions();
     let cell_w = width / GRID_COLS;
@@ -35,7 +58,6 @@ pub fn sample_grid_colors(img: &DynamicImage) -> Vec<ColorCell> {
     cells
 }
 
-/// 셀 영역의 평균 색상을 샘플링하고 파스텔로 변환
 fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> String {
     let step_x = (w / 4).max(1);
     let step_y = (h / 4).max(1);
@@ -63,79 +85,93 @@ fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> Stri
     }
 
     if count == 0 {
-        return "#e8e0d8".to_string();
+        return format!("#{:02x}{:02x}{:02x}", GRAY_PASTEL.0, GRAY_PASTEL.1, GRAY_PASTEL.2);
     }
 
-    let avg_r = (sum_r / count as f64) / 255.0;
-    let avg_g = (sum_g / count as f64) / 255.0;
-    let avg_b = (sum_b / count as f64) / 255.0;
+    let avg_r = sum_r / count as f64;
+    let avg_g = sum_g / count as f64;
+    let avg_b = sum_b / count as f64;
 
-    let (pr, pg, pb) = to_pastel(avg_r, avg_g, avg_b);
+    let (pastel_r, pastel_g, pastel_b) = map_to_pastel(avg_r, avg_g, avg_b);
 
-    format!(
-        "#{:02x}{:02x}{:02x}",
-        (pr * 255.0) as u8,
-        (pg * 255.0) as u8,
-        (pb * 255.0) as u8,
-    )
+    format!("#{:02x}{:02x}{:02x}", pastel_r, pastel_g, pastel_b)
 }
 
-fn to_pastel(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
-    let (h, s, l) = rgb_to_hsl(r, g, b);
-    let pastel_s = s * 0.4;
-    let pastel_l = 0.6 + l * 0.25;
-    hsl_to_rgb(h, pastel_s, pastel_l.min(0.88))
+/// 원본 RGB를 파스텔 팔레트에서 가장 가까운 색으로 매핑
+fn map_to_pastel(r: f64, g: f64, b: f64) -> (u8, u8, u8) {
+    let saturation = compute_saturation(r, g, b);
+
+    // 무채색이면 회색 파스텔
+    if saturation < 0.12 {
+        return GRAY_PASTEL;
+    }
+
+    let hue = compute_hue(r, g, b);
+
+    // 팔레트에서 가장 가까운 hue 찾기
+    let (base_r, base_g, base_b) = find_nearest_pastel(hue);
+
+    // 원본 밝기에 따라 약간 조정 (밝은 원본 → 더 밝은 파스텔)
+    let original_lightness = (r + g + b) / (3.0 * 255.0);
+    let blend = 0.3 * original_lightness;
+
+    let pr = (base_r as f64 * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
+    let pg = (base_g as f64 * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
+    let pb = (base_b as f64 * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
+
+    (pr, pg, pb)
 }
 
-fn rgb_to_hsl(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
+fn find_nearest_pastel(hue: f64) -> (u8, u8, u8) {
+    let mut best_dist = f64::MAX;
+    let mut best = (PASTEL_PALETTE[0].1, PASTEL_PALETTE[0].2, PASTEL_PALETTE[0].3);
+
+    for &(palette_hue, r, g, b) in &PASTEL_PALETTE {
+        let dist = hue_distance(hue, palette_hue);
+        if dist < best_dist {
+            best_dist = dist;
+            best = (r, g, b);
+        }
+    }
+
+    best
+}
+
+fn hue_distance(a: f64, b: f64) -> f64 {
+    let diff = (a - b).abs();
+    diff.min(360.0 - diff)
+}
+
+fn compute_hue(r: f64, g: f64, b: f64) -> f64 {
+    let r = r / 255.0;
+    let g = g / 255.0;
+    let b = b / 255.0;
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
-    let l = (max + min) / 2.0;
-
-    if (max - min).abs() < 1e-10 {
-        return (0.0, 0.0, l);
-    }
-
     let d = max - min;
-    let s = if l > 0.5 { d / (2.0 - max - min) } else { d / (max + min) };
+
+    if d.abs() < 1e-10 {
+        return 0.0;
+    }
 
     let h = if (max - r).abs() < 1e-10 {
-        ((g - b) / d + if g < b { 6.0 } else { 0.0 }) / 6.0
+        60.0 * (((g - b) / d) % 6.0)
     } else if (max - g).abs() < 1e-10 {
-        ((b - r) / d + 2.0) / 6.0
+        60.0 * ((b - r) / d + 2.0)
     } else {
-        ((r - g) / d + 4.0) / 6.0
+        60.0 * ((r - g) / d + 4.0)
     };
 
-    (h, s, l)
+    if h < 0.0 { h + 360.0 } else { h }
 }
 
-fn hsl_to_rgb(h: f64, s: f64, l: f64) -> (f64, f64, f64) {
-    if s.abs() < 1e-10 {
-        return (l, l, l);
+fn compute_saturation(r: f64, g: f64, b: f64) -> f64 {
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+
+    if max < 1e-10 {
+        return 0.0;
     }
 
-    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
-    let p = 2.0 * l - q;
-
-    (
-        hue_to_rgb(p, q, h + 1.0 / 3.0),
-        hue_to_rgb(p, q, h),
-        hue_to_rgb(p, q, h - 1.0 / 3.0),
-    )
-}
-
-fn hue_to_rgb(p: f64, q: f64, t: f64) -> f64 {
-    let t = if t < 0.0 { t + 1.0 } else if t > 1.0 { t - 1.0 } else { t };
-
-    if t < 1.0 / 6.0 {
-        return p + (q - p) * 6.0 * t;
-    }
-    if t < 1.0 / 2.0 {
-        return q;
-    }
-    if t < 2.0 / 3.0 {
-        return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
-    }
-    p
+    (max - min) / max
 }
