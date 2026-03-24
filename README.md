@@ -1,57 +1,17 @@
 # Matisse
 
-사진을 마티스 스타일의 선화(line drawing) SVG로 변환하는 웹 애플리케이션.
+사진을 마티스 스타일의 line drawing SVG로 변환하는 웹 앱.
 
-이미지 처리 파이프라인 전체가 Rust → WebAssembly로 구현되어 있어 브라우저에서 서버 없이 실시간으로 동작합니다.
+서버 없이 브라우저에서 실시간으로 동작합니다.
+이미지 처리 전체가 Rust → WebAssembly로 구현되어 있습니다.
 
-## 프로세스
+## 주요 기능
 
-```
-[사진 업로드]
-    │
-    ▼  front: file.ts → Uint8Array 변환
-    ▼  front: pipeline.ts → 파라미터 수집 + process() 호출
-    │
-    ════════════ WASM ════════════
-    │
-    ▼  core: decode → 디코드 + 리사이즈
-    │
-    ▼  preprocessing (이미지 → 에지 맵)
-    │    blur → grayscale + gaussian blur
-    │    edge → Sobel 에지 검출
-    │    thinning → 에지 얇게 처리
-    │
-    ▼  tracing (에지 맵 → 폴리라인)
-    │    contour → 연결 영역 탐색 + 선 추적
-    │    simplify → RDP 단순화
-    │    selection → top-N 선택
-    │
-    ▼  rendering (폴리라인 → SVG)
-    │    bezier → Catmull-Rom → Bézier 곡선
-    │    svg → SVG 문자열 생성
-    │
-    ════════════ WASM ════════════
-    │
-    ▼  front: pipeline.ts → SVG를 DOM에 삽입
-    │
-[SVG 선화 렌더링]
-```
-
-상세 파이프라인 문서: [docs/pipeline.md](docs/pipeline.md)
-
-## 조절 가능한 파라미터
-
-| 파라미터 | 설명 | 범위 |
-|---------|------|------|
-| Quality | 처리 해상도 (원본/고/중/저) | 0, 400, 800, 1200 |
-| Edge | 에지 검출 임계값 (백분위) | 80–120 (기본 90) |
-| Stroke | SVG 선 두께 | 1.0–5.0 |
-
-## 기술 스택
-
-- **Rust + wasm-pack** — 이미지 처리 (image crate, 자체 구현 Sobel/Gaussian/RDP/Bézier)
-- **Vite + TypeScript** — 프론트엔드 (프레임워크 없음)
-- **WebAssembly** — 브라우저 내 고성능 실행
+- 사진 업로드 또는 웹캠 촬영으로 즉시 line drawing 변환
+- 에지 감도, 선 두께, 해상도 실시간 조절
+- 에지 강도 기반 선 두께 변화 (강한 윤곽은 굵게, 약한 디테일은 가늘게)
+- 공간 분산 선택으로 이미지 전체에 균형 잡힌 선 분포
+- Debug 모드로 파이프라인 단계별 중간 결과 확인
 
 ## 시작하기
 
@@ -63,26 +23,56 @@
 ### 실행
 
 ```bash
-npm run build        # 전체 빌드 (core WASM + front)
-npm run dev          # 프론트 개발 서버 (http://localhost:5173)
-npm run typecheck    # TypeScript 타입 체크
+npm run build   # 전체 빌드 (core WASM + front)
+npm run dev     # 개발 서버 → http://localhost:5173
 ```
 
-브라우저에서 이미지를 업로드하면 실시간으로 선화가 생성됩니다. Debug 모드를 켜면 각 파이프라인 단계를 하나씩 확인할 수 있습니다.
+## 처리 파이프라인
+
+```
+사진 → [ preprocessing ] → [ tracing ] → [ rendering ] → SVG
+         blur, edge           contour       bezier
+         detection            simplify      SVG 생성
+                              selection
+```
+
+1. **Preprocessing** — Gaussian blur → Sobel 에지 검출 → 에지 맵 생성
+2. **Tracing** — 연결 영역 탐색 → 폴리라인 추적 → RDP 단순화 → Chaikin smoothing → 공간 분산 선택
+3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 적용 → SVG 출력
+
+- 상세 문서: [docs/pipeline.md](docs/pipeline.md)
+- 개선 기록: [docs/improvements.md](docs/improvements.md)
+
+## 파라미터
+
+| 파라미터 | 설명 | 범위 | 기본값 |
+|---------|------|------|--------|
+| Quality | 처리 해상도 | Original / High / Medium / Low | Medium |
+| Edge | 에지 검출 감도 | 80–120 | 90 |
+| Stroke | 선 두께 | 1.0–5.0 | 2.0 |
+
+## 기술 스택
+
+| 영역 | 기술 |
+|------|------|
+| 이미지 처리 | Rust, wasm-pack, image crate |
+| 프론트엔드 | Vite, TypeScript (프레임워크 없음) |
+| 런타임 | WebAssembly (브라우저 내 실행) |
 
 ## 프로젝트 구조
 
 ```
-core/                        Rust WASM 크레이트 (클린 아키텍처)
-  src/domain/                순수 이미지 처리 알고리즘
-    preprocessing/             이미지 → 에지 맵 (blur, edge, thinning)
-    tracing/                   에지 맵 → 폴리라인 (contour, simplify, selection)
-    rendering/                 폴리라인 → SVG (bezier, svg)
-  src/application/           파이프라인 오케스트레이션
-  src/infrastructure/        WASM 바인딩, 이미지 디코드, 디버그 출력
-front/                       Vite + TypeScript 프론트엔드 (클린 아키텍처)
-  src/domain/                타입, 상수
-  src/application/           상태 관리, 파이프라인 실행
-  src/infrastructure/        WASM 래퍼, 파일 핸들링
-  src/ui/                    DOM, 상태 표시, 파라미터 컨트롤
+core/                          Rust WASM (클린 아키텍처)
+  src/domain/
+    preprocessing/               이미지 → 에지 맵 (blur, edge, thinning)
+    tracing/                     에지 맵 → 폴리라인 (contour, simplify, smooth, selection)
+    rendering/                   폴리라인 → SVG (bezier, svg)
+  src/application/               파이프라인 오케스트레이션
+  src/infrastructure/            WASM 바인딩, 이미지 디코드, 디버그 출력
+
+front/                         Vite + TypeScript (클린 아키텍처)
+  src/domain/                    타입, 상수
+  src/application/               상태 관리, 파이프라인 실행
+  src/infrastructure/            WASM 래퍼, 파일/카메라 핸들링
+  src/ui/                        DOM, 상태 표시, 파라미터 컨트롤
 ```
