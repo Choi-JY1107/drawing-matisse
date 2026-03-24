@@ -5,23 +5,23 @@ use crate::domain::tracing::{contour, simplify, smooth, selection};
 use crate::domain::rendering::{bezier, color, svg};
 use crate::infrastructure::{decode, debug_output};
 
+pub struct PipelineConfig {
+    pub step: u32,
+    pub blur_sigma: f64,
+    pub edge_threshold: f64,
+    pub simplify_epsilon: f64,
+    pub max_line_count: u32,
+    pub stroke_width: f64,
+    pub max_jump: f64,
+    pub max_dimension: u32,
+    pub color_mode: u32,
+}
+
 /// 단일 파이프라인 진입점.
 /// step: 1=preprocessing, 2=tracing, 3=rendering(기본)
 /// color_mode: 0=흑백, 1=파스텔
-#[allow(clippy::too_many_arguments)]
-pub fn process(
-    buffer: &[u8],
-    step: u32,
-    blur_sigma: f64,
-    edge_threshold: f64,
-    simplify_epsilon: f64,
-    max_line_count: u32,
-    stroke_width: f64,
-    max_jump: f64,
-    max_dimension: u32,
-    color_mode: u32,
-) -> String {
-    let img = match decode::decode_and_resize(buffer, max_dimension) {
+pub fn process(buffer: &[u8], config: &PipelineConfig) -> String {
+    let img = match decode::decode_and_resize(buffer, config.max_dimension) {
         Some(i) => i,
         None => return create_error_svg("Failed to decode image"),
     };
@@ -30,10 +30,10 @@ pub fn process(
 
     // Phase 1: Preprocessing (이미지 → 에지 맵)
     let gray = blur::to_grayscale(&img);
-    let blurred = blur::apply_gaussian_blur(&gray, blur_sigma);
-    let (edges, magnitudes) = edge::compute_sobel_edges(&blurred, edge_threshold);
+    let blurred = blur::apply_gaussian_blur(&gray, config.blur_sigma);
+    let (edges, magnitudes) = edge::compute_sobel_edges(&blurred, config.edge_threshold);
 
-    if step == 1 {
+    if config.step == 1 {
         return debug_output::edges_to_png_base64(&edges, width, height);
     }
 
@@ -41,23 +41,23 @@ pub fn process(
     let components = contour::find_connected_components(&edges, width, height, 50);
     let polylines: Vec<Vec<Point>> = components
         .iter()
-        .flat_map(|c| contour::trace_with_split(c, max_jump))
+        .flat_map(|c| contour::trace_with_split(c, config.max_jump))
         .collect();
     let simplified: Vec<Vec<Point>> = polylines
         .iter()
-        .map(|p| simplify::rdp_simplify(p, simplify_epsilon))
+        .map(|p| simplify::rdp_simplify(p, config.simplify_epsilon))
         .filter(|p| p.len() >= 2)
         .map(|p| smooth::chaikin_smooth(&p))
         .collect();
-    let selected_indices = selection::select_distributed(&simplified, max_line_count as usize, width, height);
+    let selected_indices = selection::select_distributed(&simplified, config.max_line_count as usize, width, height);
 
-    if step == 2 {
+    if config.step == 2 {
         let selected_lines: Vec<Vec<Point>> = selected_indices.iter().map(|&i| simplified[i].clone()).collect();
-        return debug_output::polylines_to_svg_lines(&selected_lines, width, height, stroke_width);
+        return debug_output::polylines_to_svg_lines(&selected_lines, width, height, config.stroke_width);
     }
 
     // Phase 3: Rendering (폴리라인 → SVG)
-    let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, stroke_width);
+    let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, config.stroke_width);
 
     let paths: Vec<(String, f64)> = selected_indices
         .iter()
@@ -71,7 +71,7 @@ pub fn process(
         })
         .collect();
 
-    if color_mode == 1 {
+    if config.color_mode == 1 {
         let cells = color::sample_grid_colors(&img);
         return svg::create_svg_pastel(&paths, &cells, width, height);
     }
@@ -79,7 +79,6 @@ pub fn process(
     svg::create_svg_bw(&paths, width, height)
 }
 
-/// 각 폴리라인의 에지 강도 평균으로 stroke-width 가중치 계산
 fn compute_stroke_weights(
     polylines: &[Vec<Point>],
     indices: &[usize],
@@ -97,7 +96,6 @@ fn compute_stroke_weights(
         return vec![base_stroke; indices.len()];
     }
 
-    // 정규화: 0.4 ~ 1.0 범위로 매핑
     avg_mags
         .iter()
         .map(|&m| {
@@ -117,9 +115,7 @@ fn average_magnitude(polyline: &[Point], magnitudes: &[f64], width: u32) -> f64 
     let sum: f64 = polyline
         .iter()
         .map(|p| {
-            let x = p.x as usize;
-            let y = p.y as usize;
-            let idx = y * w + x;
+            let idx = p.y as usize * w + p.x as usize;
             if idx < total { magnitudes[idx] } else { 0.0 }
         })
         .sum();
