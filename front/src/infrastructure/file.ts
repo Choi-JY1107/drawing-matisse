@@ -3,7 +3,7 @@ import { dom } from '../ui/dom';
 import { showStatus } from '../ui/status';
 import { resetSteps } from '../application/pipeline';
 
-export function handleFile(file: File | undefined): void {
+export async function handleFile(file: File | undefined): Promise<void> {
   if (!file) {
     return;
   }
@@ -13,12 +13,17 @@ export function handleFile(file: File | undefined): void {
     return;
   }
 
-  readFileAsArrayBuffer(file);
+  try {
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    const previewUrl = URL.createObjectURL(file);
+    loadImageBuffer(buffer, previewUrl);
+  } catch {
+    showStatus('Failed to read file', true);
+  }
 }
 
 export function loadImageBuffer(buffer: Uint8Array, previewUrl: string): void {
   state.currentImageBuffer = buffer;
-
   dom.previewImg.src = previewUrl;
   dom.workspace.hidden = false;
 
@@ -31,25 +36,6 @@ export function loadImageBuffer(buffer: Uint8Array, previewUrl: string): void {
   img.src = previewUrl;
 }
 
-function readFileAsArrayBuffer(file: File): void {
-  const reader = new FileReader();
-
-  reader.onload = (e) => {
-    const buffer = new Uint8Array(e.target!.result as ArrayBuffer);
-    const previewReader = new FileReader();
-    previewReader.onload = (pe) => {
-      loadImageBuffer(buffer, pe.target!.result as string);
-    };
-    previewReader.readAsDataURL(file);
-  };
-
-  reader.onerror = () => {
-    showStatus('Failed to read file', true);
-  };
-
-  reader.readAsArrayBuffer(file);
-}
-
 function updateQualityOptions(): void {
   const options = dom.qualityInput.options;
   for (let i = 0; i < options.length; i++) {
@@ -58,12 +44,12 @@ function updateQualityOptions(): void {
   }
 
   const currentValue = parseInt(dom.qualityInput.value);
-  if (currentValue > 0 && currentValue > state.originalImageDimension) {
-    for (let i = 0; i < options.length; i++) {
-      if (!options[i].disabled) {
-        dom.qualityInput.value = options[i].value;
-        break;
-      }
-    }
+  if (currentValue <= 0 || currentValue <= state.originalImageDimension) {
+    return;
+  }
+
+  const firstAvailable = Array.from(options).find((opt) => !opt.disabled);
+  if (firstAvailable) {
+    dom.qualityInput.value = firstAvailable.value;
   }
 }
