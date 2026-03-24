@@ -45,9 +45,17 @@ setupParamListener(dom.thresholdInput, dom.thresholdVal);
 setupParamListener(dom.strokeWidthInput, dom.strokeWidthVal, (v) => parseFloat(v).toFixed(1));
 
 // Re-run on parameter change (non-debug mode)
-const paramInputs = [dom.thresholdInput, dom.strokeWidthInput, dom.qualityInput, dom.colorModeInput];
+const paramInputs = [dom.thresholdInput, dom.strokeWidthInput, dom.qualityInput];
 paramInputs.forEach(input => {
   input.addEventListener('change', () => {
+    if (!dom.debugModeCheckbox.checked && state.currentImageBuffer) {
+      runStep(FINAL_STEP);
+    }
+  });
+});
+
+dom.colorModeRadios.forEach(radio => {
+  radio.addEventListener('change', () => {
     if (!dom.debugModeCheckbox.checked && state.currentImageBuffer) {
       runStep(FINAL_STEP);
     }

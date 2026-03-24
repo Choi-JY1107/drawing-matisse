@@ -10,8 +10,17 @@ export function getParameters(): PipelineParams {
     strokeWidth: parseFloat(dom.strokeWidthInput.value),
     maxJump: 5,
     maxDimension: parseInt(dom.qualityInput.value),
-    colorMode: dom.colorModeInput.value === 'pastel' ? 1 : 0,
+    colorMode: getSelectedColorMode(),
   };
+}
+
+function getSelectedColorMode(): number {
+  for (const radio of dom.colorModeRadios) {
+    if (radio.checked) {
+      return radio.value === 'pastel' ? 1 : 0;
+    }
+  }
+  return 0;
 }
 
 export function setupParamListener(

@@ -47,12 +47,17 @@
           <span id="thresholdVal">90</span>
         </div>
 
-        <div class="param-group">
-          <label for="colorMode">Color</label>
-          <select id="colorMode">
-            <option value="bw">B&W</option>
-            <option value="pastel" selected>Pastel</option>
-          </select>
+        <div class="color-mode-group">
+          <label class="color-radio">
+            <input type="radio" name="colorMode" value="bw" checked />
+            <span class="color-swatch color-swatch-bw"></span>
+            B&W
+          </label>
+          <label class="color-radio">
+            <input type="radio" name="colorMode" value="pastel" />
+            <span class="color-swatch color-swatch-pastel"></span>
+            Pastel
+          </label>
         </div>
 
         <div class="param-group">
