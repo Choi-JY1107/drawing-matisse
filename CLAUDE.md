@@ -20,10 +20,9 @@ src/
     preprocessing/            이미지 → 에지 맵
       blur.rs                   grayscale, gaussian blur
       edge.rs                   Sobel 에지 검출
-      thinning.rs               Zhang-Suen, NMS, erosion
     tracing/                  에지 맵 → 폴리라인
       contour.rs                연결 영역 탐색, 폴리라인 추적
-      simplify.rs               RDP 단순화, 곡률 필터
+      simplify.rs               RDP 단순화
       selection.rs              top-N 선택
     rendering/                폴리라인 → SVG
       bezier.rs                 Catmull-Rom → cubic Bézier
