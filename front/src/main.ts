@@ -45,7 +45,7 @@ setupParamListener(dom.thresholdInput, dom.thresholdVal);
 setupParamListener(dom.strokeWidthInput, dom.strokeWidthVal, (v) => parseFloat(v).toFixed(1));
 
 // Re-run on parameter change (non-debug mode)
-const paramInputs = [dom.thresholdInput, dom.strokeWidthInput, dom.qualityInput];
+const paramInputs = [dom.thresholdInput, dom.strokeWidthInput, dom.qualityInput, dom.colorModeInput];
 paramInputs.forEach(input => {
   input.addEventListener('change', () => {
     if (!dom.debugModeCheckbox.checked && state.currentImageBuffer) {

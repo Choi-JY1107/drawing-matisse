@@ -10,6 +10,7 @@
 - 사진 업로드 또는 웹캠 촬영으로 즉시 line drawing 변환
 - 에지 감도, 선 두께, 해상도 실시간 조절
 - 에지 강도 기반 선 두께 변화 (강한 윤곽은 굵게, 약한 디테일은 가늘게)
+- 원본 이미지 색상을 파스텔 톤으로 변환하여 선에 적용
 - 공간 분산 선택으로 이미지 전체에 균형 잡힌 선 분포
 - Debug 모드로 파이프라인 단계별 중간 결과 확인
 
@@ -38,7 +39,7 @@ npm run dev     # 개발 서버 → http://localhost:5173
 
 1. **Preprocessing** — Gaussian blur → Sobel 에지 검출 → 에지 맵 생성
 2. **Tracing** — 연결 영역 탐색 → 폴리라인 추적 → RDP 단순화 → Chaikin smoothing → 공간 분산 선택
-3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 적용 → SVG 출력
+3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 + 원본 색상 파스텔 변환 → SVG 출력
 
 - 상세 문서: [docs/pipeline.md](docs/pipeline.md)
 - 개선 기록: [docs/improvements.md](docs/improvements.md)
@@ -48,6 +49,7 @@ npm run dev     # 개발 서버 → http://localhost:5173
 | 파라미터 | 설명 | 범위 | 기본값 |
 |---------|------|------|--------|
 | Quality | 처리 해상도 | Original / High / Medium / Low | Medium |
+| Color | 색상 모드 | B&W / Pastel | Pastel |
 | Edge | 에지 검출 감도 | 80–120 | 90 |
 | Stroke | 선 두께 | 1.0–5.0 | 2.0 |
 

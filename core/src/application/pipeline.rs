@@ -2,11 +2,12 @@ use image::GenericImageView;
 use crate::domain::point::Point;
 use crate::domain::preprocessing::{blur, edge};
 use crate::domain::tracing::{contour, simplify, smooth, selection};
-use crate::domain::rendering::{bezier, svg};
+use crate::domain::rendering::{bezier, color, svg};
 use crate::infrastructure::{decode, debug_output};
 
 /// 단일 파이프라인 진입점.
 /// step: 1=preprocessing, 2=tracing, 3=rendering(기본)
+/// color_mode: 0=흑백, 1=파스텔
 pub fn process(
     buffer: &[u8],
     step: u32,
@@ -17,6 +18,7 @@ pub fn process(
     stroke_width: f64,
     max_jump: f64,
     max_dimension: u32,
+    color_mode: u32,
 ) -> String {
     let img = match decode::decode_and_resize(buffer, max_dimension) {
         Some(i) => i,
@@ -53,10 +55,10 @@ pub fn process(
         return debug_output::polylines_to_svg_lines(&selected_lines, width, height, stroke_width);
     }
 
-    // Phase 3: Rendering (폴리라인 → SVG, 에지 강도 기반 두께 변화)
+    // Phase 3: Rendering (폴리라인 → SVG, 에지 강도 기반 두께 + 원본 색상 파스텔 변환)
     let stroke_weights = compute_stroke_weights(&simplified, &selected_indices, &magnitudes, width, stroke_width);
 
-    let paths: Vec<(String, f64)> = selected_indices
+    let paths: Vec<(String, f64, String)> = selected_indices
         .iter()
         .zip(stroke_weights.iter())
         .filter_map(|(&i, &sw)| {
@@ -64,7 +66,11 @@ pub fn process(
             if path.is_empty() {
                 return None;
             }
-            Some((path, sw))
+            let stroke_color = match color_mode {
+                1 => color::sample_pastel_color(&simplified[i], &img),
+                _ => "black".to_string(),
+            };
+            Some((path, sw, stroke_color))
         })
         .collect();
 

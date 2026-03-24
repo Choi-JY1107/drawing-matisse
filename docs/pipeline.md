@@ -82,6 +82,7 @@
 
 ```
 Quality(해상도)  ──→ decode 단계 리사이즈
+Color(색상모드)  ──→ 0=흑백(black), 1=파스텔(원본 색상 샘플링)
 Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–120, 기본 90)
 Stroke(두께)     ──→ SVG stroke-width
 ```

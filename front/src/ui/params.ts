@@ -10,6 +10,7 @@ export function getParameters(): PipelineParams {
     strokeWidth: parseFloat(dom.strokeWidthInput.value),
     maxJump: 5,
     maxDimension: parseInt(dom.qualityInput.value),
+    colorMode: dom.colorModeInput.value === 'pastel' ? 1 : 0,
   };
 }
 

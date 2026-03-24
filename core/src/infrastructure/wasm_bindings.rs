@@ -24,6 +24,7 @@ pub fn process(
     stroke_width: f64,
     max_jump: f64,
     max_dimension: u32,
+    color_mode: u32,
 ) -> String {
-    pipeline::process(buffer, step, blur_sigma, edge_threshold, simplify_epsilon, max_line_count, stroke_width, max_jump, max_dimension)
+    pipeline::process(buffer, step, blur_sigma, edge_threshold, simplify_epsilon, max_line_count, stroke_width, max_jump, max_dimension, color_mode)
 }

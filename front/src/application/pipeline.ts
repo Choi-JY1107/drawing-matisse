@@ -62,6 +62,7 @@ export async function runStep(step?: number): Promise<void> {
       params.strokeWidth,
       params.maxJump,
       params.maxDimension,
+      params.colorMode,
     );
 
     const elapsed = Math.round(performance.now() - startTime);
