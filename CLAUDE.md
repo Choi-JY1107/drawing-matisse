@@ -19,24 +19,28 @@ src/
     point.rs                  Point 구조체 (전 모듈 공유)
     preprocessing/            이미지 → 에지 맵
       blur.rs                   grayscale, gaussian blur
-      edge.rs                   Sobel 에지 검출
+      edge.rs                   Sobel 에지 검출 (edges + magnitudes 반환)
+      thinning.rs               Zhang-Suen 세선화 (1픽셀 골격)
     tracing/                  에지 맵 → 폴리라인
-      contour.rs                연결 영역 탐색, 폴리라인 추적
+      contour.rs                연결 영역 탐색(BFS), 폴리라인 추적
       simplify.rs               RDP 단순화
-      selection.rs              top-N 선택
+      smooth.rs                 Chaikin corner cutting
+      selection.rs              4x4 격자 공간 분산 선택
     rendering/                폴리라인 → SVG
       bezier.rs                 Catmull-Rom → cubic Bézier
-      svg.rs                    SVG 문자열 생성
+      color.rs                  8x8 격자 색상 샘플링 → 파스텔 매핑
+      svg.rs                    SVG 문자열 생성 (흑백/파스텔)
   application/
-    pipeline.rs               process_image + process_step 오케스트레이션
+    pipeline.rs               process 오케스트레이션 + stroke 두께 계산
   infrastructure/
     wasm_bindings.rs          #[wasm_bindgen] 진입점, console_log
     decode.rs                 이미지 디코드 + 리사이즈
     debug_output.rs           PNG/base64 인코딩, 디버그 시각화
 ```
 
-파이프라인 (step 3–9): blur → Sobel → thinning → components → trace → RDP → top-N → Bézier → SVG.
-step 3–5는 base64 PNG, step 6–9는 SVG 문자열 반환.
+파이프라인 (step 1–3):
+blur → Sobel → 세선화 → components → trace → RDP → Chaikin → 공간 분산 선택 → Bézier → SVG.
+step 1은 base64 PNG, step 2–3은 SVG 문자열 반환.
 
 ### `front/` — Vite + TypeScript 프론트엔드
 
@@ -45,13 +49,14 @@ src/
   main.ts                   진입점: initWasm + 이벤트 바인딩
   domain/
     types.ts                  PipelineParams, AppState 인터페이스
-    constants.ts              스텝 이름/설명
+    constants.ts              스텝 이름/설명, UI 미노출 기본 파라미터
   application/
     state.ts                  앱 상태 객체
-    pipeline.ts               runNextStep, runFinalStep, resetSteps
+    pipeline.ts               runStep, resetSteps
   infrastructure/
-    wasm.ts                   WASM 초기화 + 타입 래퍼
+    wasm.ts                   WASM 초기화
     file.ts                   파일 읽기, 프리뷰, quality 옵션
+    camera.ts                 웹캠 스트림 열기/촬영/닫기
   ui/
     dom.ts                    타입 지정된 DOM 요소 참조
     status.ts                 showStatus, updateDebugUI, delay

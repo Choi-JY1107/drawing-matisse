@@ -3,41 +3,46 @@
 ## 전체 데이터 흐름
 
 ```
-[사진 파일]
+[사진 파일 또는 웹캠 캡처]
     │
-    ▼  front: infrastructure/file.ts — FileReader로 Uint8Array 변환
+    ▼  front: infrastructure/file.ts — File → Uint8Array (camera.ts는 canvas → Blob → Uint8Array)
     │
-    ▼  front: application/pipeline.ts — 파라미터 수집 후 WASM 호출
+    ▼  front: ui/params.ts — UI 값 + 하드코딩 기본값을 PipelineParams로 수집
     │
-    ▼  front: infrastructure/wasm.ts — process_step() 호출
+    ▼  front: application/pipeline.ts — core/pkg의 process() 직접 호출
+    │        (infrastructure/wasm.ts는 WASM 초기화만 담당)
     │
     ════════════════ WASM 경계 ════════════════
     │
-    ▼  core: infrastructure/wasm_bindings.rs — #[wasm_bindgen] 진입점
+    ▼  core: infrastructure/wasm_bindings.rs — #[wasm_bindgen] 진입점, 플랫 인자 → PipelineConfig
     │
     ▼  core: infrastructure/decode.rs — 바이트 → DynamicImage 디코드 + 리사이즈
     │
     ▼  core: application/pipeline.rs — 아래 domain 단계들을 순서대로 오케스트레이션
     │
-    │  ┌─── preprocessing (이미지 → 에지 맵) ───┐
-    │  │  blur.rs      grayscale + gaussian blur │
-    │  │  edge.rs      Sobel 에지 검출           │
-    │  └─────────────────────────────────────────┘
-    │
-    │  ┌─── tracing (에지 맵 → 폴리라인) ───────┐
-    │  │  contour.rs   연결 영역 탐색 + 선 추적   │
-    │  │  simplify.rs  RDP 단순화                │
-    │  │  selection.rs top-N 선택                 │
-    │  └─────────────────────────────────────────┘
-    │
-    │  ┌─── rendering (폴리라인 → SVG) ─────────┐
-    │  │  bezier.rs    Catmull-Rom → Bézier 곡선 │
-    │  │  svg.rs       SVG 문자열 생성            │
-    │  └─────────────────────────────────────────┘
+    │  ┌─── preprocessing (이미지 → 에지 맵) ─────────┐
+    │  │  blur.rs      grayscale + gaussian blur      │
+    │  │  edge.rs      Sobel 에지 검출 (+ magnitudes) │
+    │  │  thinning.rs  Zhang-Suen 세선화 (1픽셀 골격)  │
+    │  └──────────────────────────────────────────────┘
+    │                                    └─ step 1 → base64 PNG 반환
+    │  ┌─── tracing (에지 맵 → 폴리라인) ─────────────┐
+    │  │  contour.rs   연결 영역 탐색 + 선 추적        │
+    │  │  simplify.rs  RDP 단순화                     │
+    │  │  smooth.rs    Chaikin corner cutting         │
+    │  │  selection.rs 4x4 격자 공간 분산 선택         │
+    │  └──────────────────────────────────────────────┘
+    │                                    └─ step 2 → 디버그 SVG(직선) 반환
+    │  ┌─── rendering (폴리라인 → SVG) ───────────────┐
+    │  │  pipeline.rs  에지 강도 기반 stroke 두께      │
+    │  │  bezier.rs    Catmull-Rom → Bézier 곡선      │
+    │  │  color.rs     8x8 격자 색상 → 파스텔 매핑     │
+    │  │  svg.rs       SVG 문자열 생성                │
+    │  └──────────────────────────────────────────────┘
     │
     ════════════════ WASM 경계 ════════════════
     │
-    ▼  front: application/pipeline.ts — SVG 문자열을 DOM에 삽입
+    ▼  front: application/pipeline.ts — SVG 문자열을 DOM에 삽입 (step 1은 <img> base64)
     │
 [SVG 선화 렌더링]
 ```
@@ -46,44 +51,88 @@
 
 ### preprocessing — 이미지 → 에지 맵
 
-| 단계 | 파일 | 입력 | 출력 | 설명 |
-|------|------|------|------|------|
-| 1 | decode.rs | `&[u8]` 원본 바이트 | `DynamicImage` | 이미지 디코드 + 리사이즈 |
-| 2 | blur.rs | `DynamicImage` | `GrayImage` | 흑백 변환 |
-| 3 | blur.rs | `GrayImage` | `GrayImage` | Gaussian blur (노이즈 제거) |
-| 4 | edge.rs | `GrayImage` | `Vec<bool>` + `Vec<f64>` magnitudes | Sobel 에지 검출 (백분위 임계값, magnitudes도 반환) |
+| 파일 | 입력 | 출력 | 설명 |
+|------|------|------|------|
+| decode.rs | `&[u8]` 원본 바이트 | `DynamicImage` | 이미지 디코드 + Lanczos3 리사이즈 (max_dimension=0이면 원본 유지) |
+| blur.rs | `DynamicImage` | `GrayImage` | 흑백 변환 |
+| blur.rs | `GrayImage` | `GrayImage` | 분리형 Gaussian blur (수평 → 수직, 노이즈 제거) |
+| edge.rs | `GrayImage` | `Vec<bool>` edges + `Vec<f64>` magnitudes | Sobel 에지 검출, gradient magnitude의 백분위를 임계값으로 사용 (백분위 상한 99.5) |
+| thinning.rs | `Vec<bool>` | `Vec<bool>` | Zhang-Suen 세선화 — 에지 밴드를 1픽셀 폭 골격으로 축소 |
+
+> `step == 1`이면 여기서 `edges_to_png_base64()`로 **세선화된** 에지 맵을 base64 PNG로 반환.
+
+### 세선화가 필요한 이유
+
+Sobel은 경계마다 여러 픽셀 두께의 밴드를 만든다. 이 밴드를 최근접 이웃으로 추적하면
+밴드 양쪽을 지그재그로 왕복하며 선이 털처럼 흔들린다. Zhang-Suen으로 골격만 남기면
+추적 경로가 하나로 확정되어 매끄러운 단일 선이 나온다.
+
+단, 세선화는 밴드를 얇게 만들 뿐 **굵은 선의 양쪽 윤곽을 하나로 합치지는 않는다.**
+원본의 굵은 붓선은 여전히 평행한 두 선으로 남는다 (Sobel의 본질적 한계).
 
 ### tracing — 에지 맵 → 폴리라인
 
-| 단계 | 파일 | 입력 | 출력 | 설명 |
-|------|------|------|------|------|
-| 5 | contour.rs | `Vec<bool>` | `Vec<Vec<(u32,u32)>>` | BFS로 연결 영역 탐색 (최소 50px) |
-| 6 | contour.rs | `Vec<(u32,u32)>` | `Vec<Vec<Point>>` | 최근접 이웃 순서로 추적, max_jump 초과 시 분리 |
-| 7 | simplify.rs | `Vec<Point>` | `Vec<Point>` | RDP 알고리즘으로 점 수 축소 |
-| 8 | selection.rs | `Vec<Vec<Point>>` | `Vec<usize>` | 4x4 격자 기반 공간 분산 선택 |
+| 파일 | 입력 | 출력 | 설명 |
+|------|------|------|------|
+| contour.rs | `Vec<bool>` | `Vec<Vec<(u32,u32)>>` | 8방향 BFS로 연결 영역 탐색 (최소 `MIN_COMPONENT_SIZE`=20px) |
+| contour.rs | `Vec<(u32,u32)>` | `Vec<Vec<Point>>` | 최근접 이웃 순서로 추적, `max_jump` 초과 시 폴리라인 분리 (길이 1인 조각은 폐기) |
+| simplify.rs | `Vec<Point>` | `Vec<Point>` | RDP 알고리즘으로 점 수 축소 (2점 미만은 폐기) |
+| smooth.rs | `Vec<Point>` | `Vec<Point>` | Chaikin corner cutting 2회 반복 (75:25 분할) |
+| selection.rs | `Vec<Vec<Point>>` | `Vec<usize>` | `MIN_LENGTH`(24px) 미만 제외 → 4x4 격자 셀별 최장선 우선 → 남은 할당량은 길이순 |
+
+> `step == 2`이면 선택된 폴리라인을 `polylines_to_svg_lines()`로 직선 SVG로 반환.
 
 ### rendering — 폴리라인 → SVG
 
-| 단계 | 파일 | 입력 | 출력 | 설명 |
-|------|------|------|------|------|
-| 9 | bezier.rs | `Vec<Point>` | `String` (SVG path) | Catmull-Rom → cubic Bézier 제어점 계산 |
-| 9 | pipeline.rs | magnitudes + 폴리라인 | `Vec<f64>` stroke weights | 에지 강도 기반 선 두께 계산 (40%~100%) |
-| 9 | svg.rs | `Vec<(String, f64)>` | `String` (SVG) | path별 다른 stroke-width로 SVG 생성 |
+| 파일 | 입력 | 출력 | 설명 |
+|------|------|------|------|
+| pipeline.rs | magnitudes + 선택된 폴리라인 | `Vec<f64>` stroke weights | 폴리라인별 gradient magnitude 평균 → **min..max 구간** 정규화 → `stroke * (0.4 + 0.6 * n)` |
+| bezier.rs | `Vec<Point>` | `String` (SVG path) | Catmull-Rom → cubic Bézier 제어점 계산 (2점이면 직선 `L`) |
+| color.rs | `DynamicImage` | `Vec<ColorCell>` | Pastel 모드에서만 실행. 8x8 격자 평균색 → hue 기준 파스텔 팔레트 매핑 |
+| svg.rs | `Vec<(String, f64)>` (+ cells) | `String` (SVG) | `create_svg_bw()` 또는 `create_svg_pastel()` |
 
 ## Debug 모드
 
-일반 모드에서는 step 9(최종)만 실행. Debug 모드에서는 step 3부터 하나씩 실행하며 중간 결과 확인 가능.
+일반 모드에서는 최종 step(3)만 실행. Debug 모드에서는 step 1부터 하나씩 실행하며 중간 결과 확인 가능.
 
-- **step 3–5** → base64 PNG 이미지로 반환 (blur, edge, components 시각화)
-- **step 6–9** → SVG 문자열로 반환 (polyline, simplified, selected, bezier)
+| step | 이름 | 반환 형식 | 내용 |
+|------|------|----------|------|
+| 1 | Preprocessing | base64 PNG | 세선화된 에지 맵 (흰 선 / 검은 배경) |
+| 2 | Tracing | SVG | 선택된 폴리라인을 직선으로 렌더링 |
+| 3 | Rendering | SVG | 최종 결과 (Bézier + 두께 변화 + 색상 모드) |
+
+## 색상 모드
+
+| 모드 | `color_mode` | 렌더링 |
+|------|-------------|--------|
+| B&W | 0 | 흰 배경 + 검은 선 |
+| Pastel | 1 | 파스텔 격자 배경(`feGaussianBlur`로 블러 처리) + 검은 선 |
+
+파스텔 배경의 블러 반경은 `max(긴 변 / 16, 10)`으로 이미지 크기에 비례한다.
 
 ## 파라미터 영향 범위
 
 ```
-Quality(해상도)  ──→ decode 단계 리사이즈
-Color(색상모드)  ──→ 0=흑백(black), 1=파스텔(원본 색상 샘플링)
-Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–120, 기본 90)
-Stroke(두께)     ──→ SVG stroke-width
+Quality(해상도)  ──→ decode 단계 리사이즈 (0=Original / 1200 / 800 / 400)
+Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–99, 기본 90)
+Color(색상모드)  ──→ 0=흑백 / 1=파스텔 배경 (기본 흑백)
+Stroke(두께)     ──→ stroke weight 계산의 기준값 (1.0–5.0, 기본 2.0)
 ```
 
-하드코딩된 내부 파라미터: blur=1.5, simplify=3.0, lineCount=30, maxJump=5
+UI에 노출되지 않는 하드코딩 파라미터 (`front/src/domain/constants.ts`):
+
+| 상수 | 값 | 용도 |
+|------|-----|------|
+| `DEFAULT_BLUR` | 1.5 | Gaussian blur sigma |
+| `DEFAULT_SIMPLIFY` | 3.0 | RDP epsilon |
+| `DEFAULT_LINE_COUNT` | 30 | 최종 선택 선 개수 |
+| `DEFAULT_MAX_JUMP` | 5 | 폴리라인 분리 거리 임계값 |
+
+core 쪽 상수:
+
+| 상수 | 값 | 위치 | 용도 |
+|------|-----|------|------|
+| `MAX_PERCENTILE` | 99.5 | `edge.rs` | 백분위 상한 (100이면 에지 0개가 됨) |
+| `MAX_ITERATIONS` | 32 | `thinning.rs` | 세선화 반복 상한 |
+| `MIN_COMPONENT_SIZE` | 20 | `pipeline.rs` | 연결 영역 최소 픽셀 수 |
+| `MIN_LENGTH` | 24.0 | `selection.rs` | 선택 후보 최소 길이(px) |
