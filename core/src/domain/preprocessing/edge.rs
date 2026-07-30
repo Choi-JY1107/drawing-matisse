@@ -38,6 +38,10 @@ fn compute_gradient_magnitudes(gray: &GrayImage) -> Vec<f64> {
     magnitudes
 }
 
+/// 백분위 상한. 100이면 임계값이 최대 magnitude가 되어
+/// `mag > threshold`를 만족하는 픽셀이 하나도 없다 (빈 결과).
+const MAX_PERCENTILE: f64 = 99.5;
+
 fn find_threshold(magnitudes: &[f64], percentile: f64) -> f64 {
     let mut sorted: Vec<f64> = magnitudes.iter().copied().filter(|&m| m > 0.0).collect();
 
@@ -46,7 +50,8 @@ fn find_threshold(magnitudes: &[f64], percentile: f64) -> f64 {
     }
 
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let idx = ((sorted.len() as f64 * percentile / 100.0) as usize).min(sorted.len() - 1);
+    let clamped = percentile.clamp(0.0, MAX_PERCENTILE);
+    let idx = ((sorted.len() as f64 * clamped / 100.0) as usize).min(sorted.len() - 1);
     sorted[idx]
 }
 

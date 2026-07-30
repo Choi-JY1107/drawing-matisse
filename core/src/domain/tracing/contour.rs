@@ -89,8 +89,12 @@ pub fn trace_with_split(component: &[(u32, u32)], max_jump: f64) -> Vec<Vec<Poin
         let last = *current.last().unwrap();
         let (nearest_idx, dist) = find_nearest(&remaining, last);
 
-        if dist > max_jump && current.len() >= 2 {
-            polylines.push(to_points(&current));
+        // 점프는 항상 폴리라인을 끊는다. 길이 1인 조각은 버려서
+        // 먼 점과 이어붙은 가짜 직선이 생기지 않게 한다.
+        if dist > max_jump {
+            if current.len() >= 2 {
+                polylines.push(to_points(&current));
+            }
             current = Vec::new();
         }
 
