@@ -19,13 +19,13 @@ src/
     point.rs                  Point 구조체 (전 모듈 공유)
     preprocessing/            이미지 → 에지 맵
       blur.rs                   grayscale, gaussian blur
-      edge.rs                   Sobel 에지 검출 (edges + magnitudes 반환)
+      edge.rs                   Sobel 에지 검출, average_magnitude 공유
       thinning.rs               Zhang-Suen 세선화 (1픽셀 골격)
     tracing/                  에지 맵 → 폴리라인
       contour.rs                연결 영역 탐색(BFS), 폴리라인 추적
       simplify.rs               RDP 단순화
       smooth.rs                 Chaikin corner cutting
-      selection.rs              4x4 격자 공간 분산 선택
+      selection.rs              점수(길이·강도·곡률·중심) 기반 공간 분산 선택
     rendering/                폴리라인 → SVG
       bezier.rs                 Catmull-Rom → cubic Bézier
       color.rs                  8x8 격자 색상 샘플링 → 파스텔 매핑

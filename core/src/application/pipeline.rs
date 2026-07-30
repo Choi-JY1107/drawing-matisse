@@ -55,8 +55,13 @@ pub fn process(buffer: &[u8], config: &PipelineConfig) -> String {
         .filter(|p| p.len() >= 2)
         .map(|p| smooth::chaikin_smooth(&p))
         .collect();
-    let selected_indices =
-        selection::select_distributed(&simplified, config.max_line_count as usize, width, height);
+    let selected_indices = selection::select_distributed(
+        &simplified,
+        &magnitudes,
+        config.max_line_count as usize,
+        width,
+        height,
+    );
 
     if config.step == 2 {
         let selected_lines: Vec<Vec<Point>> = selected_indices
@@ -109,7 +114,7 @@ fn compute_stroke_weights(
 ) -> Vec<f64> {
     let avg_mags: Vec<f64> = indices
         .iter()
-        .map(|&i| average_magnitude(&polylines[i], magnitudes, width))
+        .map(|&i| edge::average_magnitude(&polylines[i], magnitudes, width))
         .collect();
 
     // 임계값을 넘은 에지들만 남아 magnitude가 서로 비슷하므로
@@ -129,23 +134,6 @@ fn compute_stroke_weights(
             base_stroke * (0.4 + 0.6 * normalized)
         })
         .collect()
-}
-
-fn average_magnitude(polyline: &[Point], magnitudes: &[f64], width: u32) -> f64 {
-    if polyline.is_empty() {
-        return 0.0;
-    }
-
-    let w = width as usize;
-    let sum: f64 = polyline
-        .iter()
-        .map(|p| {
-            let idx = p.y as usize * w + p.x as usize;
-            magnitudes.get(idx).copied().unwrap_or(0.0)
-        })
-        .sum();
-
-    sum / polyline.len() as f64
 }
 
 fn create_error_svg(message: &str) -> String {

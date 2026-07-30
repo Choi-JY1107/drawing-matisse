@@ -30,7 +30,7 @@
     │  │  contour.rs   연결 영역 탐색 + 선 추적        │
     │  │  simplify.rs  RDP 단순화                     │
     │  │  smooth.rs    Chaikin corner cutting         │
-    │  │  selection.rs 4x4 격자 공간 분산 선택         │
+    │  │  selection.rs 점수 기반 공간 분산 선택         │
     │  └──────────────────────────────────────────────┘
     │                                    └─ step 2 → 디버그 SVG(직선) 반환
     │  ┌─── rendering (폴리라인 → SVG) ───────────────┐
@@ -78,7 +78,7 @@ Sobel은 경계마다 여러 픽셀 두께의 밴드를 만든다. 이 밴드를
 | contour.rs | `Vec<(u32,u32)>` | `Vec<Vec<Point>>` | 최근접 이웃 순서로 추적, `max_jump` 초과 시 폴리라인 분리 (길이 1인 조각은 폐기) |
 | simplify.rs | `Vec<Point>` | `Vec<Point>` | RDP 알고리즘으로 점 수 축소 (2점 미만은 폐기) |
 | smooth.rs | `Vec<Point>` | `Vec<Point>` | Chaikin corner cutting 2회 반복 (75:25 분할) |
-| selection.rs | `Vec<Vec<Point>>` | `Vec<usize>` | `MIN_LENGTH`(24px) 미만 제외 → 4x4 격자 셀별 최장선 우선 → 남은 할당량은 길이순 |
+| selection.rs | `Vec<Vec<Point>>` + magnitudes | `Vec<usize>` | `MIN_LENGTH`(24px) 미만 제외 → 점수순 정렬 → 셀당 `MAX_PER_CELL` 상한으로 선택 → 자리가 남으면 상한 없이 채움 |
 
 > `step == 2`이면 선택된 폴리라인을 `polylines_to_svg_lines()`로 직선 SVG로 반환.
 
@@ -86,7 +86,7 @@ Sobel은 경계마다 여러 픽셀 두께의 밴드를 만든다. 이 밴드를
 
 | 파일 | 입력 | 출력 | 설명 |
 |------|------|------|------|
-| pipeline.rs | magnitudes + 선택된 폴리라인 | `Vec<f64>` stroke weights | 폴리라인별 gradient magnitude 평균 → **min..max 구간** 정규화 → `stroke * (0.4 + 0.6 * n)` |
+| pipeline.rs | magnitudes + 선택된 폴리라인 | `Vec<f64>` stroke weights | `edge::average_magnitude()` → **min..max 구간** 정규화 → `stroke * (0.4 + 0.6 * n)` |
 | bezier.rs | `Vec<Point>` | `String` (SVG path) | Catmull-Rom → cubic Bézier 제어점 계산 (2점이면 직선 `L`) |
 | color.rs | `DynamicImage` | `Vec<ColorCell>` | Pastel 모드에서만 실행. 8x8 격자 평균색 → hue 기준 파스텔 팔레트 매핑 |
 | svg.rs | `Vec<(String, f64)>` (+ cells) | `String` (SVG) | `create_svg_bw()` 또는 `create_svg_pastel()` |
@@ -136,3 +136,23 @@ core 쪽 상수:
 | `MAX_ITERATIONS` | 32 | `thinning.rs` | 세선화 반복 상한 |
 | `MIN_COMPONENT_SIZE` | 20 | `pipeline.rs` | 연결 영역 최소 픽셀 수 |
 | `MIN_LENGTH` | 24.0 | `selection.rs` | 선택 후보 최소 길이(px) |
+| `MAX_PER_CELL` | 3 | `selection.rs` | 격자 셀당 선 개수 **상한** |
+| `WIGGLE_FULL` | 2.5 | `selection.rs` | 곡률 만점 기준 (길이/양끝거리) |
+| `EDGE_OF_FRAME_WEIGHT` | 0.25 | `selection.rs` | 화면 테두리 선의 점수 배율 |
+
+### 선 선택 점수
+
+```
+score = length
+      × (0.3 + 0.7 × 정규화된 에지 강도)    // 약한 에지 감점
+      × (0.4 + 0.6 × 곡률)                  // 직선 감점
+      × 중심 가중치                          // 테두리 감점
+```
+
+곡률은 `wiggle = 길이 / 양 끝점 거리`로 계산한다. 직선은 1.0, 닫힌 곡선은
+양 끝점이 만나므로 만점을 준다.
+
+> 이 점수화는 배경 직선(천장 몰딩 등) 억제를 노렸지만 **실패했다.**
+> 후보 폴리라인 수가 `lineCount`에 근접하면 순위 조정으로 뺄 수 있는 선이
+> 몇 개뿐이기 때문이다. 상세한 측정값과 이유는
+> [improvements.md 개선 K](improvements.md)에 기록되어 있다.

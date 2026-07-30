@@ -1,4 +1,24 @@
+use crate::domain::point::Point;
 use image::GrayImage;
+
+/// 폴리라인이 지나는 위치들의 gradient magnitude 평균.
+/// 선 두께 계산(pipeline)과 선 선택 점수(selection)가 함께 쓴다.
+pub fn average_magnitude(polyline: &[Point], magnitudes: &[f64], width: u32) -> f64 {
+    if polyline.is_empty() {
+        return 0.0;
+    }
+
+    let w = width as usize;
+    let sum: f64 = polyline
+        .iter()
+        .map(|p| {
+            let idx = p.y as usize * w + p.x as usize;
+            magnitudes.get(idx).copied().unwrap_or(0.0)
+        })
+        .sum();
+
+    sum / polyline.len() as f64
+}
 
 pub fn compute_sobel_edges(gray: &GrayImage, threshold_percentile: f64) -> (Vec<bool>, Vec<f64>) {
     let (width, height) = gray.dimensions();
