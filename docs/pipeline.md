@@ -159,21 +159,26 @@ UI에 노출되지 않는 하드코딩 파라미터 (`front/src/domain/constants
 
 core 쪽 상수:
 
+파이프라인 순서대로 정리했다.
+
 | 상수 | 값 | 위치 | 용도 |
 |------|-----|------|------|
-| `MAX_PERCENTILE` | 99.5 | `edge.rs` | 백분위 상한 (100이면 에지 0개가 됨) |
+| `MAX_PERCENTILE` | 99.5 | `edge.rs` | 백분위 상한 (100이면 에지가 0개가 됨) |
 | `MAX_ITERATIONS` | 32 | `thinning.rs` | 세선화 반복 상한 |
-| `MIN_COMPONENT_SIZE` | 20 | `pipeline.rs` | 연결 영역 최소 픽셀 수 |
-| `MIN_LENGTH` | 24.0 | `selection.rs` | 선택 후보 최소 길이(px) |
 | `GRID` | 16 | `crop.rs` | 에지 밀도 격자 |
 | `KEEP_RATIO` | 0.55 | `crop.rs` | 크롭 영역이 담아야 할 에지 비율 |
 | `MARGIN_CELLS` | 1 | `crop.rs` | 크롭 여백 (셀 단위) |
 | `SKIP_CROP_AREA_RATIO` | 0.85 | `crop.rs` | 이 비율 이상이면 크롭 생략 |
 | `MIN_SIDE_RATIO` | 0.3 | `crop.rs` | 크롭 한 변의 최소 비율 |
 | `MAX_OUTSIDE_DENSITY_RATIO` | 0.25 | `crop.rs` | 버리는 영역 허용 밀도 배율 |
+| `MIN_COMPONENT_SIZE` | 20 | `pipeline.rs` | 연결 영역 최소 픽셀 수 |
+| `ITERATIONS` | 2 | `smooth.rs` | Chaikin 반복 횟수 |
+| `MIN_LENGTH` | 24.0 | `selection.rs` | 선택 후보 최소 길이(px) |
 | `MAX_PER_CELL` | 3 | `selection.rs` | 격자 셀당 선 개수 **상한** |
 | `WIGGLE_FULL` | 2.5 | `selection.rs` | 곡률 만점 기준 (길이/양끝거리) |
 | `EDGE_OF_FRAME_WEIGHT` | 0.25 | `selection.rs` | 화면 테두리 선의 점수 배율 |
+| `GRID_COLS`/`GRID_ROWS` | 4 | `selection.rs` | 공간 분산 격자 |
+| `GRID_COLS`/`GRID_ROWS` | 8 | `color.rs` | 파스텔 색상 샘플링 격자 |
 
 ### 선 선택 점수
 
@@ -190,4 +195,7 @@ score = length
 > 이 점수화는 배경 직선(천장 몰딩 등) 억제를 노렸지만 **실패했다.**
 > 후보 폴리라인 수가 `lineCount`에 근접하면 순위 조정으로 뺄 수 있는 선이
 > 몇 개뿐이기 때문이다. 상세한 측정값과 이유는
-> [improvements.md 개선 K](improvements.md)에 기록되어 있다.
+> [improvements.md 개선 K](improvements.md)에 있다.
+>
+> 배경 문제는 결국 순위가 아니라 **자동 크롭**(위 「자동 크롭」 절)이 해결했다.
+> 배경을 프레임에서 아예 빼는 방식이다.

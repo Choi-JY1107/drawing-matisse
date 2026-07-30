@@ -63,8 +63,9 @@ src/
     dom.ts                    타입 지정된 DOM 요소 참조
     status.ts                 showStatus, updateDebugUI, delay
     params.ts                 getParameters, setupParamListener
-  wasm.d.ts                 WASM 모듈 타입 선언
 ```
+
+`core/pkg/`가 자체 `core.d.ts`를 내보내므로 별도 WASM 타입 선언 파일은 없다.
 
 ## 빌드 및 실행
 
@@ -94,7 +95,13 @@ WASM을 먼저 빌드해야 프론트가 `core/pkg/`에서 import 가능.
 ## 주요 사항
 
 - Vite 설정(`vite.config.ts`)에서 상위 디렉토리 접근 허용(`fs.allow: ['..']`), `core`를 의존성 최적화에서 제외
-- `process` WASM 함수가 단일 진입점 (step: 1=preprocessing, 2=tracing, 3=rendering)
+- `process` WASM 함수가 단일 진입점 (step: 1=preprocessing, 2=tracing, 3=rendering).
+  플랫 파라미터 11개를 받아 `PipelineConfig`로 묶는다 — 파라미터를 추가하면
+  `wasm_bindings.rs`, `PipelineConfig`, `types.ts`, `params.ts`, `pipeline.ts`,
+  `dom.ts`, `index.html`을 모두 고쳐야 한다
+- **자동 크롭 때문에 전처리가 2패스**다 (`pipeline.rs`). 1패스로 피사체 영역을
+  찾고 그 영역만 잘라 다시 전처리한다. 크롭이 없으면 1패스 결과를 재사용한다.
+  전처리 단계를 고칠 때는 `preprocess()` 한 곳만 보면 된다
 - 테스트 프레임워크 미설정
 - Rust 프로필: `opt-level = "s"` + LTO (작은 WASM 바이너리)
 - TypeScript strict 모드, Vite가 esbuild로 트랜스파일
