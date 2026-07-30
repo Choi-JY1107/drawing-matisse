@@ -19,6 +19,7 @@ export const dom = {
 
   qualityInput: getElement<HTMLSelectElement>('quality'),
   colorModeRadios: document.querySelectorAll<HTMLInputElement>('input[name="colorMode"]'),
+  autoCropCheckbox: getElement<HTMLInputElement>('autoCrop'),
   thresholdInput: getElement<HTMLInputElement>('threshold'),
   strokeWidthInput: getElement<HTMLInputElement>('strokeWidth'),
 

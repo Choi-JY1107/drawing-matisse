@@ -7,6 +7,7 @@ export interface PipelineParams {
   maxJump: number;
   maxDimension: number;
   colorMode: number;
+  autoCrop: number;
 }
 
 export interface AppState {

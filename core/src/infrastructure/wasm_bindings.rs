@@ -27,6 +27,7 @@ pub fn process(
     max_jump: f64,
     max_dimension: u32,
     color_mode: u32,
+    auto_crop: u32,
 ) -> String {
     let config = PipelineConfig {
         step,
@@ -38,6 +39,7 @@ pub fn process(
         max_jump,
         max_dimension,
         color_mode,
+        auto_crop,
     };
     pipeline::process(buffer, &config)
 }

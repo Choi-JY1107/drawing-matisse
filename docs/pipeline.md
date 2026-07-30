@@ -24,6 +24,7 @@
     │  │  blur.rs      grayscale + gaussian blur      │
     │  │  edge.rs      Sobel 에지 검출 (+ magnitudes) │
     │  │  thinning.rs  Zhang-Suen 세선화 (1픽셀 골격)  │
+    │  │  crop.rs      피사체 영역 탐색 → 크롭 후 재전처리 │
     │  └──────────────────────────────────────────────┘
     │                                    └─ step 1 → base64 PNG 반환
     │  ┌─── tracing (에지 맵 → 폴리라인) ─────────────┐
@@ -58,8 +59,35 @@
 | blur.rs | `GrayImage` | `GrayImage` | 분리형 Gaussian blur (수평 → 수직, 노이즈 제거) |
 | edge.rs | `GrayImage` | `Vec<bool>` edges + `Vec<f64>` magnitudes | Sobel 에지 검출, gradient magnitude의 백분위를 임계값으로 사용 (백분위 상한 99.5) |
 | thinning.rs | `Vec<bool>` | `Vec<bool>` | Zhang-Suen 세선화 — 에지 밴드를 1픽셀 폭 골격으로 축소 |
+| crop.rs | `Vec<bool>` | `CropRegion` | 에지의 `KEEP_RATIO`를 담는 최소 영역 탐색 (Auto-crop 시) |
 
 > `step == 1`이면 여기서 `edges_to_png_base64()`로 **세선화된** 에지 맵을 base64 PNG로 반환.
+
+### 자동 크롭 — 2패스 전처리
+
+`auto_crop`이 켜져 있으면 전처리를 두 번 한다.
+
+1. 전체 이미지로 에지 맵을 만들고 `crop::find_dense_region()`으로 피사체 영역을 찾는다
+2. 그 영역만 잘라 blur → Sobel → 세선화를 **다시** 수행한다
+
+재계산이 낭비처럼 보이지만 두 가지를 얻는다.
+
+- 피사체가 화면을 채워 얼굴 특징이 충분한 픽셀을 갖는다
+- 에지 임계값 백분위가 피사체 기준으로 다시 계산되어 디테일이 늘어난다
+
+크롭 영역이 원본과 같으면 1패스 결과를 그대로 재사용해 재계산하지 않는다.
+
+**과잉 크롭 방지 가드 3개** (하나라도 걸리면 크롭하지 않음):
+
+| 가드 | 조건 |
+|------|------|
+| `SKIP_CROP_AREA_RATIO` | 크롭 결과가 원본의 85% 이상이면 무의미 |
+| `MIN_SIDE_RATIO` | 한 변이 원본의 30%보다 짧으면 중심 기준으로 넓힘 |
+| `MAX_OUTSIDE_DENSITY_RATIO` | 버리는 영역의 에지 밀도가 남기는 영역의 25%를 넘으면 중단 |
+
+마지막 가드가 핵심이다. 이미 피사체가 화면을 채운 사진은 버리는 쪽에도 내용이
+있으므로 크롭이 차단된다. 이 가드가 없으면 인물 사진에서 가장 촘촘한 얼굴
+부위로만 확대해 머리가 잘려나간다.
 
 ### 세선화가 필요한 이유
 
@@ -114,6 +142,7 @@ Sobel은 경계마다 여러 픽셀 두께의 밴드를 만든다. 이 밴드를
 
 ```
 Quality(해상도)  ──→ decode 단계 리사이즈 (0=Original / 1200 / 800 / 400)
+Auto-crop        ──→ 0=전체 사용 / 1=피사체 영역만 잘라 재전처리 (기본 켜짐)
 Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–99, 기본 90)
 Color(색상모드)  ──→ 0=흑백 / 1=파스텔 배경 (기본 흑백)
 Stroke(두께)     ──→ stroke weight 계산의 기준값 (1.0–5.0, 기본 2.0)
@@ -136,6 +165,12 @@ core 쪽 상수:
 | `MAX_ITERATIONS` | 32 | `thinning.rs` | 세선화 반복 상한 |
 | `MIN_COMPONENT_SIZE` | 20 | `pipeline.rs` | 연결 영역 최소 픽셀 수 |
 | `MIN_LENGTH` | 24.0 | `selection.rs` | 선택 후보 최소 길이(px) |
+| `GRID` | 16 | `crop.rs` | 에지 밀도 격자 |
+| `KEEP_RATIO` | 0.55 | `crop.rs` | 크롭 영역이 담아야 할 에지 비율 |
+| `MARGIN_CELLS` | 1 | `crop.rs` | 크롭 여백 (셀 단위) |
+| `SKIP_CROP_AREA_RATIO` | 0.85 | `crop.rs` | 이 비율 이상이면 크롭 생략 |
+| `MIN_SIDE_RATIO` | 0.3 | `crop.rs` | 크롭 한 변의 최소 비율 |
+| `MAX_OUTSIDE_DENSITY_RATIO` | 0.25 | `crop.rs` | 버리는 영역 허용 밀도 배율 |
 | `MAX_PER_CELL` | 3 | `selection.rs` | 격자 셀당 선 개수 **상한** |
 | `WIGGLE_FULL` | 2.5 | `selection.rs` | 곡률 만점 기준 (길이/양끝거리) |
 | `EDGE_OF_FRAME_WEIGHT` | 0.25 | `selection.rs` | 화면 테두리 선의 점수 배율 |

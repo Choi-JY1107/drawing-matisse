@@ -17,6 +17,7 @@ export function getParameters(): PipelineParams {
     maxJump: DEFAULT_MAX_JUMP,
     maxDimension: parseInt(dom.qualityInput.value),
     colorMode: getSelectedColorMode(),
+    autoCrop: dom.autoCropCheckbox.checked ? 1 : 0,
   };
 }
 

@@ -10,6 +10,7 @@
 - 사진 업로드 또는 웹캠 촬영으로 즉시 line drawing 변환
 - 에지 감도, 선 두께, 해상도 실시간 조절
 - 세선화로 뽑은 1픽셀 골격을 추적해 매끄러운 단일 선 생성
+- 자동 크롭으로 피사체 영역을 찾아 확대 (배경이 넓은 사진에서 얼굴이 살아남)
 - 에지 강도 기반 선 두께 변화 (강한 윤곽은 굵게, 약한 디테일은 가늘게)
 - 원본 이미지 색상을 파스텔 톤 배경으로 변환 (선은 검은색 유지)
 - 공간 분산 선택으로 이미지 전체에 균형 잡힌 선 분포
@@ -39,7 +40,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
          thinning             selection
 ```
 
-1. **Preprocessing** — Gaussian blur → Sobel 에지 검출 → Zhang-Suen 세선화 → 1픽셀 폭 에지 맵
+1. **Preprocessing** — Gaussian blur → Sobel 에지 검출 → Zhang-Suen 세선화 → (Auto-crop 시) 피사체 영역만 잘라 재전처리
 2. **Tracing** — 연결 영역 탐색 → 폴리라인 추적 → RDP 단순화 → Chaikin smoothing → 공간 분산 선택
 3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 → (Pastel 모드) 파스텔 배경 레이어 합성 → SVG 출력
 
@@ -52,6 +53,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 |---------|------|------|--------|
 | Quality | 처리 해상도 | Original / High / Medium / Low | Medium |
 | Color | 색상 모드 | B&W / Pastel | B&W |
+| Auto-crop | 피사체 영역 자동 확대 | on / off | on |
 | Edge | 에지 검출 감도 | 80–99 | 90 |
 | Stroke | 선 두께 | 1.0–5.0 | 2.0 |
 
@@ -68,7 +70,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 ```
 core/                          Rust WASM (클린 아키텍처)
   src/domain/
-    preprocessing/               이미지 → 에지 맵 (blur, edge, thinning)
+    preprocessing/               이미지 → 에지 맵 (blur, edge, thinning, crop)
     tracing/                     에지 맵 → 폴리라인 (contour, simplify, smooth, selection)
     rendering/                   폴리라인 → SVG (bezier, color, svg)
   src/application/               파이프라인 오케스트레이션

@@ -1,9 +1,9 @@
 use crate::domain::point::Point;
-use crate::domain::preprocessing::{blur, edge, thinning};
+use crate::domain::preprocessing::{blur, crop, edge, thinning};
 use crate::domain::rendering::{bezier, color, svg};
 use crate::domain::tracing::{contour, selection, simplify, smooth};
 use crate::infrastructure::{debug_output, decode};
-use image::GenericImageView;
+use image::{DynamicImage, GenericImageView};
 
 pub struct PipelineConfig {
     pub step: u32,
@@ -15,6 +15,24 @@ pub struct PipelineConfig {
     pub max_jump: f64,
     pub max_dimension: u32,
     pub color_mode: u32,
+    pub auto_crop: u32,
+}
+
+/// 전처리 결과 (세선화된 에지 맵 + gradient magnitude)
+struct Prepared {
+    edges: Vec<bool>,
+    magnitudes: Vec<f64>,
+}
+
+fn preprocess(img: &DynamicImage, blur_sigma: f64, edge_threshold: f64) -> Prepared {
+    let (width, height) = img.dimensions();
+    let gray = blur::to_grayscale(img);
+    let blurred = blur::apply_gaussian_blur(&gray, blur_sigma);
+    let (edges, magnitudes) = edge::compute_sobel_edges(&blurred, edge_threshold);
+    Prepared {
+        edges: thinning::zhang_suen(&edges, width, height),
+        magnitudes,
+    }
 }
 
 /// 연결 영역 최소 픽셀 수. 세선화로 밴드가 1픽셀 폭이 되면서
@@ -30,13 +48,30 @@ pub fn process(buffer: &[u8], config: &PipelineConfig) -> String {
         None => return create_error_svg("Failed to decode image"),
     };
 
-    let (width, height) = img.dimensions();
+    let (full_width, full_height) = img.dimensions();
 
     // Phase 1: Preprocessing (이미지 → 에지 맵)
-    let gray = blur::to_grayscale(&img);
-    let blurred = blur::apply_gaussian_blur(&gray, config.blur_sigma);
-    let (edges, magnitudes) = edge::compute_sobel_edges(&blurred, config.edge_threshold);
-    let thinned = thinning::zhang_suen(&edges, width, height);
+    let full = preprocess(&img, config.blur_sigma, config.edge_threshold);
+
+    // 피사체가 화면의 일부만 차지하면 그 영역만 잘라 다시 전처리한다.
+    // 임계값 백분위가 피사체 기준으로 재계산되어 디테일이 살아난다.
+    let region = match config.auto_crop == 1 {
+        true => crop::find_dense_region(&full.edges, full_width, full_height),
+        false => crop::CropRegion::full(full_width, full_height),
+    };
+
+    let cropped = match region.is_full(full_width, full_height) {
+        true => None,
+        false => Some(img.crop_imm(region.x, region.y, region.width, region.height)),
+    };
+
+    let work_img = cropped.as_ref().unwrap_or(&img);
+    let (width, height) = work_img.dimensions();
+    let prepared = match &cropped {
+        Some(c) => preprocess(c, config.blur_sigma, config.edge_threshold),
+        None => full,
+    };
+    let (thinned, magnitudes) = (prepared.edges, prepared.magnitudes);
 
     if config.step == 1 {
         return debug_output::edges_to_png_base64(&thinned, width, height);
@@ -98,7 +133,7 @@ pub fn process(buffer: &[u8], config: &PipelineConfig) -> String {
         .collect();
 
     if config.color_mode == 1 {
-        let cells = color::sample_grid_colors(&img);
+        let cells = color::sample_grid_colors(work_img);
         return svg::create_svg_pastel(&paths, &cells, width, height);
     }
 

@@ -20,6 +20,7 @@ src/
     preprocessing/            이미지 → 에지 맵
       blur.rs                   grayscale, gaussian blur
       edge.rs                   Sobel 에지 검출, average_magnitude 공유
+      crop.rs                   에지 밀도로 피사체 영역 탐색 (자동 크롭)
       thinning.rs               Zhang-Suen 세선화 (1픽셀 골격)
     tracing/                  에지 맵 → 폴리라인
       contour.rs                연결 영역 탐색(BFS), 폴리라인 추적
@@ -39,7 +40,8 @@ src/
 ```
 
 파이프라인 (step 1–3):
-blur → Sobel → 세선화 → components → trace → RDP → Chaikin → 공간 분산 선택 → Bézier → SVG.
+blur → Sobel → 세선화 → (자동 크롭 시 크롭 후 재전처리) → components →
+trace → RDP → Chaikin → 점수 기반 선택 → Bézier → SVG.
 step 1은 base64 PNG, step 2–3은 SVG 문자열 반환.
 
 ### `front/` — Vite + TypeScript 프론트엔드
