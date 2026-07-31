@@ -22,9 +22,11 @@ export const dom = {
   autoCropCheckbox: getElement<HTMLInputElement>('autoCrop'),
   thresholdInput: getElement<HTMLInputElement>('threshold'),
   strokeWidthInput: getElement<HTMLInputElement>('strokeWidth'),
+  lineCountInput: getElement<HTMLInputElement>('lineCount'),
 
   thresholdVal: getElement<HTMLSpanElement>('thresholdVal'),
   strokeWidthVal: getElement<HTMLSpanElement>('strokeWidthVal'),
+  lineCountVal: getElement<HTMLSpanElement>('lineCountVal'),
 
   cameraSection: getElement<HTMLElement>('cameraSection'),
   cameraVideo: getElement<HTMLVideoElement>('cameraVideo'),

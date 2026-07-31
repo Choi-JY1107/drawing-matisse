@@ -15,4 +15,3 @@ export const FINAL_STEP = 3;
 // 내부 하드코딩 파라미터 (UI 미노출)
 export const DEFAULT_BLUR = 1.5;
 export const DEFAULT_SIMPLIFY = 3.0;
-export const DEFAULT_LINE_COUNT = 30;

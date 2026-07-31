@@ -43,11 +43,13 @@ dom.debugModeCheckbox.addEventListener('change', () => {
 // Parameter listeners
 setupParamListener(dom.thresholdInput, dom.thresholdVal);
 setupParamListener(dom.strokeWidthInput, dom.strokeWidthVal, (v) => parseFloat(v).toFixed(1));
+setupParamListener(dom.lineCountInput, dom.lineCountVal);
 
 // Re-run on parameter change (non-debug mode)
 const paramInputs = [
   dom.thresholdInput,
   dom.strokeWidthInput,
+  dom.lineCountInput,
   dom.qualityInput,
   dom.autoCropCheckbox,
 ];

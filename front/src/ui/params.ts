@@ -1,13 +1,13 @@
 import { dom } from './dom';
 import type { PipelineParams } from '../domain/types';
-import { DEFAULT_BLUR, DEFAULT_SIMPLIFY, DEFAULT_LINE_COUNT } from '../domain/constants';
+import { DEFAULT_BLUR, DEFAULT_SIMPLIFY } from '../domain/constants';
 
 export function getParameters(): PipelineParams {
   return {
     blur: DEFAULT_BLUR,
     threshold: parseFloat(dom.thresholdInput.value),
     simplify: DEFAULT_SIMPLIFY,
-    lineCount: DEFAULT_LINE_COUNT,
+    lineCount: parseInt(dom.lineCountInput.value),
     strokeWidth: parseFloat(dom.strokeWidthInput.value),
     maxDimension: parseInt(dom.qualityInput.value),
     colorMode: getSelectedColorMode(),
