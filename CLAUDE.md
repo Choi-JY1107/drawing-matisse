@@ -19,12 +19,15 @@ src/
     point.rs                  Point 구조체 (전 모듈 공유)
     preprocessing/            이미지 → 에지 맵
       blur.rs                   grayscale, gaussian blur
-      edge.rs                   Sobel 에지 검출, average_magnitude 공유
+      ink.rs                    선화 판별(평탄 비율) + Otsu 이진화 + 거리 변환
+      edge.rs                   Sobel → 비최대 억제 → 히스테리시스, average_magnitude 공유
       crop.rs                   에지 밀도로 피사체 영역 탐색 (자동 크롭)
+                                 pipeline의 keep_longest_contour가 머리 잘림을 막는다
       thinning.rs               Zhang-Suen 세선화 (1픽셀 골격)
     tracing/                  에지 맵 → 폴리라인
-      contour.rs                연결 영역 탐색(BFS), 폴리라인 추적
-      simplify.rs               RDP 단순화
+      skeleton.rs               골격을 픽셀 그래프로 보고 가지 단위 추적
+      join.rs                   끊긴 가지를 방향이 이어지는 쪽으로 재연결
+      simplify.rs               RDP 단순화 (epsilon은 해상도 비례)
       smooth.rs                 Chaikin corner cutting
       selection.rs              점수(길이·강도·곡률·중심) 기반 공간 분산 선택
     rendering/                폴리라인 → SVG
@@ -40,8 +43,8 @@ src/
 ```
 
 파이프라인 (step 1–3):
-blur → Sobel → 세선화 → (자동 크롭 시 크롭 후 재전처리) → components →
-trace → RDP → Chaikin → 점수 기반 선택 → Bézier → SVG.
+선화/사진 판별 → (선화) Otsu 잉크 / (사진) blur → Sobel → 비최대 억제 → 히스테리시스 → 세선화 → (자동 크롭 시 크롭 후 재전처리) → 골격 가지 추적 →
+가지 잇기 → RDP → Chaikin → 점수 기반 선택 → Bézier → SVG.
 step 1은 base64 PNG, step 2–3은 SVG 문자열 반환.
 
 ### `front/` — Vite + TypeScript 프론트엔드
@@ -96,9 +99,16 @@ WASM을 먼저 빌드해야 프론트가 `core/pkg/`에서 import 가능.
 
 - Vite 설정(`vite.config.ts`)에서 상위 디렉토리 접근 허용(`fs.allow: ['..']`), `core`를 의존성 최적화에서 제외
 - `process` WASM 함수가 단일 진입점 (step: 1=preprocessing, 2=tracing, 3=rendering).
-  플랫 파라미터 11개를 받아 `PipelineConfig`로 묶는다 — 파라미터를 추가하면
+  플랫 파라미터 10개를 받아 `PipelineConfig`로 묶는다 — 파라미터를 추가하면
   `wasm_bindings.rs`, `PipelineConfig`, `types.ts`, `params.ts`, `pipeline.ts`,
   `dom.ts`, `index.html`을 모두 고쳐야 한다
+- **전처리는 두 경로다** (`pipeline.rs`의 `Weighting`). 선화면 잉크 골격 + 원본 획
+  두께, 사진이면 에지 골격 + 에지 강도. 판정은 평탄 비율로 하고 **1패스에서 한 번만**
+  한다 (크롭마다 다시 재면 같은 그림이 패스별로 다른 경로로 간다)
+- **기준값은 해상도에 비례시킬 것.** 자동 크롭이 작업 영역을 800px에서 300px로
+  줄이면 고정 픽셀 기준값은 전부 어긋나 이목구비를 걸러낸다 (`min_branch_pixels`,
+  `scaled_epsilon`, `selection::min_length`, `scaled_stroke_width`). 단, `JOIN_GAP`은 예외다 — 에지
+  끊김은 픽셀 단위 현상이라 비례시키면 큰 이미지에서 무관한 선끼리 엉킨다
 - **자동 크롭 때문에 전처리가 2패스**다 (`pipeline.rs`). 1패스로 피사체 영역을
   찾고 그 영역만 잘라 다시 전처리한다. 크롭이 없으면 1패스 결과를 재사용한다.
   전처리 단계를 고칠 때는 `preprocess()` 한 곳만 보면 된다

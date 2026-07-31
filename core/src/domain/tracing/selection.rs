@@ -2,17 +2,31 @@ use crate::domain::point::Point;
 use crate::domain::preprocessing::edge;
 use std::collections::HashMap;
 
-const GRID_COLS: u32 = 4;
-const GRID_ROWS: u32 = 4;
+/// 격자를 4x4에서 6x6으로 좁혔다. 얼굴은 화면의 좁은 영역에 몰려 있어서
+/// 굵은 격자에서는 눈·코·입이 한두 셀에 전부 들어가 셀당 상한에 걸렸다.
+/// 셀이 작아지면 특징마다 자기 셀을 갖고 각각 뽑힐 수 있다.
+const GRID_COLS: u32 = 6;
+const GRID_ROWS: u32 = 6;
 
-/// 선으로 그릴 가치가 있는 최소 길이(px).
-const MIN_LENGTH: f64 = 24.0;
+/// 선으로 그릴 가치가 있는 최소 길이를 이미지 한 변의 비율로 정한다.
+///
+/// 예전에는 24px 고정이었다. 800px 사진에서는 타당하지만, 자동 크롭으로
+/// 300px 영역만 남으면 눈·콧구멍·입은 길이가 10~30px이라 통째로 걸러졌다.
+/// 얼굴이 윤곽만 남고 이목구비가 사라진 가장 직접적인 원인이다.
+const MIN_LENGTH_RATIO: f64 = 0.03;
+const MIN_LENGTH_FLOOR: f64 = 10.0;
 
 /// 한 셀에서 뽑을 수 있는 최대 선 개수.
 /// **하한이 아니라 상한**이라는 점이 중요하다. 예전 방식은 셀마다 대표를
 /// 1개씩 보장했는데, 빈 벽·천장이 넓은 사진에서는 그 보장이 배경 선을
 /// 강제로 끌어들였다. 상한만 두면 한쪽 몰림도 막고 강제 배정도 없다.
 const MAX_PER_CELL: usize = 3;
+
+/// 길이 점수의 지수. 1.0(길이에 정비례)이면 길이가 점수를 독점한다.
+/// 천장 몰딩 450px과 눈 20px은 22배 차이라 강도·곡률·중심 가중치를
+/// 다 합쳐도 역전이 불가능했다. 0.4로 낮추면 같은 차이가 3.5배로 줄어
+/// 나머지 신호가 실제로 순위를 결정한다.
+const LENGTH_EXPONENT: f64 = 0.4;
 
 /// 이 값 이상의 wiggle(경로 길이 / 양 끝점 거리)이면 완전한 곡선으로 본다.
 /// 천장 몰딩·벽 이음새 같은 배경 직선은 wiggle이 1.0에 가깝다.
@@ -48,6 +62,7 @@ pub fn select_distributed(
         .map(|p| compute_polyline_length(p))
         .collect();
     let strengths = normalized_strengths(polylines, magnitudes, width);
+    let longest = lengths.iter().cloned().fold(1.0_f64, f64::max);
 
     let build = |min_length: f64| -> Vec<Candidate> {
         polylines
@@ -58,7 +73,7 @@ pub fn select_distributed(
                 index: i,
                 cell: compute_cell(p, width, height),
                 score: compute_score(
-                    lengths[i],
+                    lengths[i] / longest,
                     strengths[i],
                     curviness(p, lengths[i]),
                     centrality(p, width, height),
@@ -68,7 +83,7 @@ pub fn select_distributed(
     };
 
     // 전부 짧으면 필터를 포기해 빈 결과를 피한다.
-    let mut candidates = build(MIN_LENGTH);
+    let mut candidates = build(min_length(width, height));
     if candidates.is_empty() {
         candidates = build(0.0);
     }
@@ -113,10 +128,22 @@ pub fn select_distributed(
     selected
 }
 
-/// 길이를 기본으로 두고 약한 에지·직선·화면 가장자리에 감점을 준다.
+/// 약한 에지·직선·화면 가장자리에 감점을 준다.
 /// 배경 구조물은 세 계수가 동시에 낮아 점수가 크게 떨어진다.
-fn compute_score(length: f64, strength: f64, curviness: f64, centrality: f64) -> f64 {
-    length * (0.3 + 0.7 * strength) * (0.4 + 0.6 * curviness) * centrality
+///
+/// `relative_length`는 가장 긴 폴리라인을 1.0으로 정규화한 값이다.
+/// 지수를 1보다 작게 두어 길이의 지배력을 눌렀다 — 짧아도 진하고
+/// 구부러지고 가운데 있는 선(= 이목구비)이 이길 수 있어야 한다.
+fn compute_score(relative_length: f64, strength: f64, curviness: f64, centrality: f64) -> f64 {
+    relative_length.powf(LENGTH_EXPONENT)
+        * (0.25 + 0.75 * strength)
+        * (0.35 + 0.65 * curviness)
+        * centrality
+}
+
+fn min_length(width: u32, height: u32) -> f64 {
+    let dimension = width.max(height) as f64;
+    (dimension * MIN_LENGTH_RATIO).max(MIN_LENGTH_FLOOR)
 }
 
 /// 1.0 = 화면 중앙, EDGE_OF_FRAME_WEIGHT = 테두리.

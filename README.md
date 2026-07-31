@@ -9,11 +9,18 @@
 
 - 사진 업로드 또는 웹캠 촬영으로 즉시 line drawing 변환
 - 에지 감도, 선 두께, 해상도 실시간 조절
-- 세선화로 뽑은 1픽셀 골격을 추적해 매끄러운 단일 선 생성
+- **선화/사진 자동 판별** — 선화는 잉크 획을 직접 골격화해 굵은 획 하나가 선 하나가 됨 (이중 윤곽 없음)
+- 선화에서는 원본 붓 두께를 그대로 재현 (거리 변환)
+- Canny 방식 에지 검출 (비최대 억제 + 히스테리시스) — 윤곽이 점선으로 끊기지 않음
+- **국소 적응 임계값** — 16x16 타일마다 임계값을 따로 정해, 대비가 강한 배경이
+  임계값을 독점해 얼굴 안쪽이 통째로 비는 문제를 막음 (입·코·턱선 복원)
+- 세선화로 뽑은 1픽셀 골격을 **그래프로 보고 가지 단위로 추적** (눈·안경테·입이 각각의 선이 됨)
+- 끊긴 가지를 방향이 이어지는 쪽으로 다시 이어 하나의 스트로크로 복원
 - 자동 크롭으로 피사체 영역을 찾아 확대 (배경이 넓은 사진에서 얼굴이 살아남)
-- 에지 강도 기반 선 두께 변화 (강한 윤곽은 굵게, 약한 디테일은 가늘게)
-- 원본 이미지 색상을 파스텔 톤 배경으로 변환 (선은 검은색 유지)
-- 길이·에지 강도·곡률·화면 위치를 합친 점수로 그릴 선 선택
+- 에지 강도 기반 선 두께 변화 — 단, 하한을 둬서 이목구비가 흐려지지 않게 함 (1.5~2.0px)
+- 원본 이미지 색상을 파스텔 톤 배경으로 변환 (선은 검은색 유지).
+  파스텔 진하기가 원본 chroma에 비례해, 검은 머리·흰 벽이 형광색으로 튀지 않음
+- 길이·에지 강도·곡률·화면 위치를 합친 점수로 그릴 선 선택 (긴 배경선이 독점하지 못하게 길이 비중을 눌러 둠)
 - Debug 모드로 파이프라인 단계별 중간 결과 확인
 
 ## 시작하기
@@ -35,14 +42,15 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 
 ```
 사진 → [ preprocessing ] → [ tracing ] → [ rendering ] → SVG
-         blur, edge           contour       bezier
-         detection,           simplify      color
-         thinning, crop       smooth        SVG 생성
+         ink / blur,          skeleton      bezier
+         edge detection,      join          color
+         thinning, crop       simplify      SVG 생성
+                              smooth
                               selection
 ```
 
-1. **Preprocessing** — Gaussian blur → Sobel 에지 검출 → Zhang-Suen 세선화 → (Auto-crop 시) 피사체 영역만 잘라 재전처리
-2. **Tracing** — 연결 영역 탐색 → 폴리라인 추적 → RDP 단순화 → Chaikin smoothing → 점수 기반 선 선택
+1. **Preprocessing** — 선화/사진 판별 → (선화) Otsu 잉크 이진화 / (사진) Gaussian blur → Sobel → 비최대 억제 → 히스테리시스 → Zhang-Suen 세선화 → (Auto-crop 시) 피사체 영역만 잘라 재전처리
+2. **Tracing** — 골격 그래프에서 가지 단위 추적 → 끊긴 가지 잇기 → RDP 단순화 → Chaikin smoothing → 점수 기반 선 선택
 3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 → (Pastel 모드) 파스텔 배경 레이어 합성 → SVG 출력
 
 ### 문서
@@ -62,20 +70,31 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | Color | 색상 모드 | B&W / Pastel | B&W |
 | Auto-crop | 피사체 영역 자동 확대 | on / off | on |
 | Edge | 에지 검출 감도 | 80–99 | 90 |
+
 | Stroke | 선 두께 | 1.0–5.0 | 2.0 |
 
 ## 알려진 한계
 
-Sobel은 경계마다 윤곽을 만들기 때문에, 원본의 **굵은 선 하나가 평행한 두 선**으로
-나온다. 세선화(Zhang-Suen)로 각 윤곽을 1픽셀로 줄였지만 두 윤곽을 하나로 합치지는
-못한다. 이걸 없애려면 에지 맵이 아니라 잉크 마스크(어두운 영역 이진화)를
-골격화해야 한다.
+**사진**에서는 Sobel이 경계마다 윤곽을 만들기 때문에 굵은 선 하나가 평행한 두 선으로
+나온다. 선화는 잉크 마스크 골격화로 해결했지만, 사진의 '선'은 붓 획이 아니라 명암
+경계라 중심선 개념이 약해 같은 방법을 쓸 수 없다.
 
 피사체가 화면에서 작으면 이 두 윤곽의 간격이 좁아져 얼굴 특징이 매듭처럼 엉킨다.
-Auto-crop이 피사체를 확대해 대체로 해결하지만, 원본 자체가 저해상도이거나
-피사체가 매우 작으면 한계가 남는다.
+Auto-crop이 피사체를 확대해 대체로 해결하지만, 배경에 구조물이 많아 Auto-crop 가드가
+작동하는 사진에서는 얼굴이 프레임의 일부에 머문다. 이목구비가 5~10px밖에 되지 않으면
+어떤 추적 방식으로도 살릴 수 없다.
 
-자세한 근거와 측정값은 [docs/improvements.md](docs/improvements.md) 개선 G·K·L에 있다.
+배경 선(천장 몰딩·벽 이음새)이 그릴 선 슬롯을 가져가는 문제도 남아 있다.
+Auto-crop이 걸리는 사진에서만 해결된다. **배경에 글자 간판 같은 구조물이 있으면
+Auto-crop이 사람 대신 그 구조물을 피사체로 고른다** — 가드가 정상적으로
+크롭을 거부하므로 배경이 프레임에 남는다. 실측에서 40슬롯 중 18개가 배경으로 갔다.
+
+**안경 쓴 얼굴의 눈**은 에지 맵에는 나타나지만 최종 선택까지 오지 못한다.
+눈 하나가 세 조각으로 끊기고, 몸통은 1~2px 붙어 있는데 끝점끼리는 11~15px
+떨어져 있어 `join`이 잇지 못한다 (닫힌 고리의 시작점은 고리 위 임의의 지점이다).
+
+자세한 근거와 측정값은 [docs/improvements.md](docs/improvements.md)
+개선 G·K·L·M·N·Q에 있다.
 
 ## 기술 스택
 
@@ -90,8 +109,10 @@ Auto-crop이 피사체를 확대해 대체로 해결하지만, 원본 자체가 
 ```
 core/                          Rust WASM (클린 아키텍처)
   src/domain/
-    preprocessing/               이미지 → 에지 맵 (blur, edge, thinning, crop)
-    tracing/                     에지 맵 → 폴리라인 (contour, simplify, smooth, selection)
+    preprocessing/               이미지 → 골격 (blur, ink, edge, thinning, crop)
+                                 ink: 선화 판별 + Otsu 이진화 + 거리 변환
+                                 edge: Sobel + 비최대 억제 + 히스테리시스
+    tracing/                     에지 맵 → 폴리라인 (skeleton, join, simplify, smooth, selection)
     rendering/                   폴리라인 → SVG (bezier, color, svg)
   src/application/               파이프라인 오케스트레이션
   src/infrastructure/            WASM 바인딩, 이미지 디코드, 디버그 출력

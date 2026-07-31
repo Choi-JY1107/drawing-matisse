@@ -106,29 +106,41 @@ fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> Stri
     format!("#{:02x}{:02x}{:02x}", pastel_r, pastel_g, pastel_b)
 }
 
-/// 원본 RGB를 파스텔 팔레트에서 가장 가까운 색으로 매핑
+/// 파스텔이 팔레트 색을 온전히 드러내는 chroma 기준.
+///
+/// chroma는 `(max - min) / 255`로, HSV 채도처럼 **max로 나누지 않는다.**
+/// 이 차이가 「파스텔 색이 이상하다」의 원인이었다. 검은 머리(실측 RGB
+/// 53,47,58)는 채널 차가 11뿐인 사실상 무채색인데, HSV 채도로 재면
+/// (58-47)/58 = 0.18이라 무채색 문턱(0.12)을 넘고 hue 271도로 읽혀
+/// **밝은 보라 #d2afff**가 됐다. max로 나누는 순간 어두운 픽셀의 미세한
+/// 채널 차가 증폭되기 때문이다. 절대 chroma로 재면 같은 픽셀이 0.04라
+/// 회색에 가깝게 남는다.
+const CHROMA_FULL: f64 = 0.30;
+
+/// 원본 RGB를 파스텔 팔레트에서 가장 가까운 색으로 매핑.
+///
+/// 파스텔의 진하기는 **원본 chroma에 비례**한다. 예전에는 채도를 무채색
+/// 판정에만 쓰고 버렸기 때문에 살짝 물든 벽이든 검은 머리든 팔레트 색을
+/// 100% 강도로 받았다 — 얼굴이 형광 주황, 머리가 형광 보라로 나온 이유다.
 fn map_to_pastel(r: f64, g: f64, b: f64) -> (u8, u8, u8) {
-    let saturation = compute_saturation(r, g, b);
+    let strength = (compute_chroma(r, g, b) / CHROMA_FULL).clamp(0.0, 1.0);
+    let (hue_r, hue_g, hue_b) = find_nearest_pastel(compute_hue(r, g, b));
 
-    // 무채색이면 회색 파스텔
-    if saturation < 0.12 {
-        return GRAY_PASTEL;
-    }
+    // chroma가 0에 가까우면 회색 파스텔로 연속적으로 수렴한다.
+    // 문턱 하나로 갈랐을 때는 그 경계에서 회색이 형광색으로 튀었다.
+    let toned = |hue_channel: u8, gray_channel: u8| -> f64 {
+        gray_channel as f64 + (hue_channel as f64 - gray_channel as f64) * strength
+    };
 
-    let hue = compute_hue(r, g, b);
+    // 원본이 밝을수록 흰색과 더 섞는다 (밝은 영역이 더 연해진다)
+    let blend = 0.3 * (r + g + b) / (3.0 * 255.0);
+    let lighten = |value: f64| (value * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
 
-    // 팔레트에서 가장 가까운 hue 찾기
-    let (base_r, base_g, base_b) = find_nearest_pastel(hue);
-
-    // 원본 밝기에 따라 약간 조정 (밝은 원본 → 더 밝은 파스텔)
-    let original_lightness = (r + g + b) / (3.0 * 255.0);
-    let blend = 0.3 * original_lightness;
-
-    let pr = (base_r as f64 * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
-    let pg = (base_g as f64 * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
-    let pb = (base_b as f64 * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
-
-    (pr, pg, pb)
+    (
+        lighten(toned(hue_r, GRAY_PASTEL.0)),
+        lighten(toned(hue_g, GRAY_PASTEL.1)),
+        lighten(toned(hue_b, GRAY_PASTEL.2)),
+    )
 }
 
 fn find_nearest_pastel(hue: f64) -> (u8, u8, u8) {
@@ -179,13 +191,11 @@ fn compute_hue(r: f64, g: f64, b: f64) -> f64 {
     }
 }
 
-fn compute_saturation(r: f64, g: f64, b: f64) -> f64 {
+/// 절대 chroma. HSV 채도 `(max-min)/max`와 달리 max로 나누지 않으므로
+/// 어두운 픽셀의 미세한 채널 차가 채도로 증폭되지 않는다.
+fn compute_chroma(r: f64, g: f64, b: f64) -> f64 {
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
 
-    if max < 1e-10 {
-        return 0.0;
-    }
-
-    (max - min) / max
+    (max - min) / 255.0
 }

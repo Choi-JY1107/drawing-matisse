@@ -60,7 +60,6 @@ export async function runStep(step?: number): Promise<void> {
       params.simplify,
       params.lineCount,
       params.strokeWidth,
-      params.maxJump,
       params.maxDimension,
       params.colorMode,
       params.autoCrop,

@@ -27,7 +27,7 @@ const MIN_SIDE_RATIO: f64 = 0.3;
 /// 버리는 쪽에도 내용이 있다는 뜻이므로, 이미 피사체가 화면을 채운 사진이다.
 /// 이 가드가 없으면 인물 사진에서 가장 촘촘한 얼굴 부위로만 확대해
 /// 머리가 잘려나간다.
-const MAX_OUTSIDE_DENSITY_RATIO: f64 = 0.25;
+const MAX_OUTSIDE_DENSITY_RATIO: f64 = 0.35;
 
 pub struct CropRegion {
     pub x: u32,
@@ -48,6 +48,22 @@ impl CropRegion {
 
     pub fn is_full(&self, width: u32, height: u32) -> bool {
         self.x == 0 && self.y == 0 && self.width == width && self.height == height
+    }
+
+    /// 주어진 바운딩 박스를 모두 담도록 넓힌다.
+    pub fn union(&self, bounds: (u32, u32, u32, u32)) -> Self {
+        let (bx0, by0, bx1, by1) = bounds;
+        let x0 = self.x.min(bx0);
+        let y0 = self.y.min(by0);
+        let x1 = (self.x + self.width).max(bx1);
+        let y1 = (self.y + self.height).max(by1);
+
+        Self {
+            x: x0,
+            y: y0,
+            width: x1 - x0,
+            height: y1 - y0,
+        }
     }
 }
 

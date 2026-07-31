@@ -4,7 +4,6 @@ export interface PipelineParams {
   simplify: number;
   lineCount: number;
   strokeWidth: number;
-  maxJump: number;
   maxDimension: number;
   colorMode: number;
   autoCrop: number;

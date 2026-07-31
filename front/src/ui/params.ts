@@ -1,11 +1,6 @@
 import { dom } from './dom';
 import type { PipelineParams } from '../domain/types';
-import {
-  DEFAULT_BLUR,
-  DEFAULT_SIMPLIFY,
-  DEFAULT_LINE_COUNT,
-  DEFAULT_MAX_JUMP,
-} from '../domain/constants';
+import { DEFAULT_BLUR, DEFAULT_SIMPLIFY, DEFAULT_LINE_COUNT } from '../domain/constants';
 
 export function getParameters(): PipelineParams {
   return {
@@ -14,7 +9,6 @@ export function getParameters(): PipelineParams {
     simplify: DEFAULT_SIMPLIFY,
     lineCount: DEFAULT_LINE_COUNT,
     strokeWidth: parseFloat(dom.strokeWidthInput.value),
-    maxJump: DEFAULT_MAX_JUMP,
     maxDimension: parseInt(dom.qualityInput.value),
     colorMode: getSelectedColorMode(),
     autoCrop: dom.autoCropCheckbox.checked ? 1 : 0,
