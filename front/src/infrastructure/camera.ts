@@ -1,55 +1,45 @@
-import { dom } from '../ui/dom';
-import { showStatus } from '../ui/status';
-import { loadImageBuffer } from './file';
+import type { ImageSource } from '../domain/types';
 
 let stream: MediaStream | null = null;
 
-export async function openCamera(): Promise<void> {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' },
-    });
-    dom.cameraVideo.srcObject = stream;
-    dom.cameraSection.hidden = false;
-  } catch (error) {
-    console.error('Camera error:', error);
-    showStatus('카메라를 열 수 없습니다', true);
-  }
+/// 웹캠 스트림을 열어 video에 연결한다. 실패하면 예외를 던진다.
+export async function openStream(video: HTMLVideoElement): Promise<void> {
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: 'environment' },
+  });
+  video.srcObject = stream;
 }
 
-export async function captureFrame(): Promise<void> {
-  const video = dom.cameraVideo;
-  const canvas = dom.captureCanvas;
-
+/// 현재 프레임을 PNG로 굽는다. 캡처에 실패하면 null.
+export async function captureFrame(
+  video: HTMLVideoElement,
+  canvas: HTMLCanvasElement,
+): Promise<ImageSource | null> {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return;
+    return null;
   }
 
   ctx.drawImage(video, 0, 0);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) {
-    showStatus('캡처 실패', true);
-    return;
+    return null;
   }
 
-  const arrayBuffer = await blob.arrayBuffer();
-  const buffer = new Uint8Array(arrayBuffer);
-  const previewUrl = canvas.toDataURL('image/png');
-
-  closeCamera();
-  loadImageBuffer(buffer, previewUrl);
+  return {
+    buffer: new Uint8Array(await blob.arrayBuffer()),
+    previewUrl: canvas.toDataURL('image/png'),
+  };
 }
 
-export function closeCamera(): void {
+export function closeStream(video: HTMLVideoElement): void {
   if (stream) {
     stream.getTracks().forEach((track) => track.stop());
     stream = null;
   }
-  dom.cameraVideo.srcObject = null;
-  dom.cameraSection.hidden = true;
+  video.srcObject = null;
 }

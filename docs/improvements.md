@@ -3,6 +3,11 @@
 파이프라인의 현재 구조와 기준값은 [pipeline.md](pipeline.md)를 본다.
 이 문서는 **왜 그렇게 됐는지**와 시도했다가 안 된 것을 남긴다.
 
+> 아래에 적힌 **파일·함수 위치는 그 개선을 하던 시점 기준**이다. 이후 구조 정리로
+> 옮겨간 것이 있다 (예: `Weighting`은 `pipeline.rs` → `domain/weighting.rs`).
+> 현재 위치는 [pipeline.md](pipeline.md)와 [refactoring.md](refactoring.md)에 있다.
+> 판단 근거와 실측값은 그대로 유효하다.
+
 ## 한눈에 보기
 
 A~E는 초기 개선, F~L은 2026-07-30 전체 감사, M~P는 그 이후 실제 사용 결과 보고로
@@ -827,6 +832,7 @@ smallest_covering_box → col 2..15, row 0..6   ← 화면 위쪽 = 간판
 `max_line_count`는 이미 `PipelineConfig`까지 흐르고 있었고 `params.ts`에서만
 상수로 막혀 있었다. UI 슬라이더(Lines, 10~80, **기본 60**)로 노출했다.
 `DEFAULT_LINE_COUNT` 상수는 제거했다.
+(이후 범위를 **20~200**으로 넓혔다. 기본값 60은 그대로다.)
 
 기본값을 30이 아니라 60으로 둔 근거: 같은 인물 사진에서 30이면 눈·코·입이
 하나도 슬롯을 못 받고 60이면 다 받는다. 배경이 배분을 독점하는 동안에는

@@ -27,6 +27,7 @@ pub fn zhang_suen(edges: &[bool], width: u32, height: u32) -> Vec<bool> {
     current
 }
 
+#[derive(Clone, Copy)]
 enum Subiteration {
     First,
     Second,
@@ -46,7 +47,7 @@ fn thin_pass(pixels: &mut [bool], w: usize, h: usize, sub: Subiteration) -> usiz
 
             let n = neighbors(pixels, w, x, y);
 
-            if is_removable(&n, &sub) {
+            if is_removable(&n, sub) {
                 doomed.push(idx);
             }
         }
@@ -73,7 +74,7 @@ fn neighbors(pixels: &[bool], w: usize, x: usize, y: usize) -> [bool; 8] {
     ]
 }
 
-fn is_removable(n: &[bool; 8], sub: &Subiteration) -> bool {
+fn is_removable(n: &[bool; 8], sub: Subiteration) -> bool {
     let filled = n.iter().filter(|&&p| p).count();
 
     // 조건 1: 이웃이 2~6개 (끝점·내부점 보호)

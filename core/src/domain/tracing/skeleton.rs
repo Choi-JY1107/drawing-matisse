@@ -37,14 +37,21 @@ struct Skeleton {
     targets: Vec<usize>,
 }
 
+/// 가지로 인정하는 최소 픽셀 수를 이미지 한 변의 비율로 정한다.
+/// 고정값(예전 20px)은 크롭된 작은 영역에서 눈·콧구멍 같은
+/// 짧은 특징까지 세선화 잡음과 함께 버렸다.
+const MIN_BRANCH_RATIO: f64 = 0.01;
+const MIN_BRANCH_FLOOR: usize = 4;
+
+fn min_branch_pixels(width: u32, height: u32) -> usize {
+    let dimension = width.max(height) as f64;
+    ((dimension * MIN_BRANCH_RATIO) as usize).max(MIN_BRANCH_FLOOR)
+}
+
 /// 골격을 가지 단위 폴리라인으로 분해한다.
-/// `min_pixels`보다 짧은 가지는 세선화 잡음(spur)으로 보고 버린다.
-pub fn trace_branches(
-    edges: &[bool],
-    width: u32,
-    height: u32,
-    min_pixels: usize,
-) -> Vec<Vec<Point>> {
+/// 세선화 잡음(spur)으로 볼 만큼 짧은 가지는 버린다 — 기준은 해상도에 비례한다.
+pub fn trace_branches(edges: &[bool], width: u32, height: u32) -> Vec<Vec<Point>> {
+    let min_pixels = min_branch_pixels(width, height);
     let skeleton = Skeleton::build(edges, width, height);
     let mut visited = vec![0_u8; skeleton.coords.len()];
     let mut paths: Vec<Vec<usize>> = Vec::new();

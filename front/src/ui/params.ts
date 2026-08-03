@@ -24,6 +24,26 @@ function getSelectedColorMode(): number {
   return 0;
 }
 
+/// 원본보다 큰 처리 해상도는 고를 수 없게 한다.
+/// 고른 값이 막히면 쓸 수 있는 첫 옵션으로 내린다.
+export function syncQualityOptions(originalDimension: number): void {
+  const options = dom.qualityInput.options;
+  for (let i = 0; i < options.length; i++) {
+    const value = parseInt(options[i].value);
+    options[i].disabled = value > 0 && value > originalDimension;
+  }
+
+  const currentValue = parseInt(dom.qualityInput.value);
+  if (currentValue <= 0 || currentValue <= originalDimension) {
+    return;
+  }
+
+  const firstAvailable = Array.from(options).find((opt) => !opt.disabled);
+  if (firstAvailable) {
+    dom.qualityInput.value = firstAvailable.value;
+  }
+}
+
 export function setupParamListener(
   input: HTMLInputElement | HTMLSelectElement,
   display: HTMLSpanElement,

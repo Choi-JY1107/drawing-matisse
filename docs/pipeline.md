@@ -6,11 +6,12 @@
 [사진 파일 또는 웹캠 캡처]
     │
     ▼  front: infrastructure/file.ts — File → Uint8Array (camera.ts는 canvas → Blob → Uint8Array)
+    │        application/image.ts가 적재 순서를 오케스트레이션한다
     │
     ▼  front: ui/params.ts — UI 값 + 하드코딩 기본값을 PipelineParams로 수집
     │
-    ▼  front: application/pipeline.ts — core/pkg의 process() 직접 호출
-    │        (infrastructure/wasm.ts는 WASM 초기화만 담당)
+    ▼  front: application/pipeline.ts — 스텝 오케스트레이션
+    │        infrastructure/wasm.ts — WASM 초기화 + process() 호출 (플랫 인자 10개 매핑)
     │
     ════════════════ WASM 경계 ════════════════
     │
@@ -38,7 +39,7 @@
     │  └──────────────────────────────────────────────┘
     │                                    └─ step 2 → 디버그 SVG(직선) 반환
     │  ┌─── rendering (폴리라인 → SVG) ───────────────┐
-    │  │  pipeline.rs  에지 강도 기반 stroke 두께      │
+    │  │  stroke.rs    경로별 stroke 두께             │
     │  │  bezier.rs    Catmull-Rom → Bézier 곡선      │
     │  │  color.rs     8x8 격자 색상 → 파스텔 매핑     │
     │  │  svg.rs       SVG 문자열 생성                │
@@ -46,7 +47,7 @@
     │
     ════════════════ WASM 경계 ════════════════
     │
-    ▼  front: application/pipeline.ts — SVG 문자열을 DOM에 삽입 (step 1은 <img> base64)
+    ▼  front: ui/workspace.ts — SVG 문자열을 DOM에 삽입 (step 1은 <img> base64)
     │
 [SVG 선화 렌더링]
 ```
@@ -89,7 +90,7 @@
 | `SKIP_CROP_AREA_RATIO` | 크롭 결과가 원본의 85% 이상이면 무의미 | `crop.rs` |
 | `MIN_SIDE_RATIO` | 한 변이 원본의 30%보다 짧으면 중심 기준으로 넓힘 | `crop.rs` |
 | `MAX_OUTSIDE_DENSITY_RATIO` | 버리는 영역의 에지 밀도가 남기는 영역의 35%를 넘으면 중단 | `crop.rs` |
-| `keep_longest_contour()` | **가장 긴 윤곽선의 바운딩 박스를 크롭에 합침** | `pipeline.rs` |
+| `extend_to_longest_contour()` | **가장 긴 윤곽선의 바운딩 박스를 크롭에 합침** | `crop.rs` |
 
 마지막 가드가 구조적 안전망이다. `find_dense_region`은 에지 **밀도**로 영역을
 고르는데, 비최대 억제·히스테리시스로 에지 맵이 촘촘해지자 얼굴 중에서도 디테일이
@@ -245,13 +246,13 @@ Sobel은 경계마다 여러 픽셀 두께의 밴드를 만든다. 밴드를 그
 
 | 파일 | 입력 | 출력 | 설명 |
 |------|------|------|------|
-| skeleton.rs | `Vec<bool>` | `Vec<Vec<Point>>` | 골격을 픽셀 그래프로 만들고 끝점·분기점 사이 **가지**를 각각 추출 (`min_pixels` 미만은 세선화 잡음으로 폐기) |
+| skeleton.rs | `Vec<bool>` | `Vec<Vec<Point>>` | 골격을 픽셀 그래프로 만들고 끝점·분기점 사이 **가지**를 각각 추출 (`min_branch_pixels()` 미만은 세선화 잡음으로 폐기 — 한 변의 1%, 하한 4) |
 | join.rs | `Vec<Vec<Point>>` | `Vec<Vec<Point>>` | 끝점이 `JOIN_GAP` 이내이고 진행 방향이 이어지는 가지를 하나의 스트로크로 연결. **닫힌 고리는 끝점이 아니라 몸통 최근접점**에서 끊어 한 바퀴 돌린다 |
 | simplify.rs | `Vec<Point>` | `Vec<Point>` | RDP 알고리즘으로 점 수 축소, epsilon은 해상도에 비례 (2점 미만은 폐기) |
 | smooth.rs | `Vec<Point>` | `Vec<Point>` | Chaikin corner cutting 2회 반복 (75:25 분할) |
-| selection.rs | `Vec<Vec<Point>>` + magnitudes | `Vec<usize>` | 최소 길이(한 변의 3%, 하한 10px) 미만 제외 → 점수순 정렬 → 셀당 `MAX_PER_CELL` 상한으로 선택 → 자리가 남으면 상한 없이 채움 |
+| selection.rs | `Vec<Vec<Point>>` + `Weighting` | `Vec<usize>` | 최소 길이(한 변의 3%, 하한 10px) 미만 제외 → 점수순 정렬 → 셀당 `MAX_PER_CELL` 상한으로 선택 → 자리가 남으면 상한 없이 채움 |
 
-> `step == 2`이면 선택된 폴리라인을 `polylines_to_svg_lines()`로 직선 SVG로 반환.
+> `step == 2`이면 선택된 폴리라인을 `svg::create_svg_polylines()`로 직선 SVG로 반환.
 
 #### 골격 그래프 추적이 필요한 이유
 
@@ -329,7 +330,7 @@ RDP·Chaikin으로 다듬으면 눈·안경이 뭉개진 얼룩이 됐다. 남�
 x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5px 넘게 떨어져 있다.
 
 더 큰 제약은 **선 예산**이다. 40슬롯 중 18개가 배경 간판·벽 이음새로 간다.
-그래서 `lineCount`를 UI 슬라이더로 노출했다 (Lines, 10~80, **기본 60**).
+그래서 `lineCount`를 UI 슬라이더로 노출했다 (Lines, 20~200, **기본 60**).
 
 기본값을 30에서 60으로 올린 근거는 실측이다. 같은 인물 사진에서 30이면
 눈·코·입이 하나도 슬롯을 못 받고, 60이면 다 받는다. 배경이 배분을 독점하는
@@ -355,7 +356,7 @@ x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5
 
 | 파일 | 입력 | 출력 | 설명 |
 |------|------|------|------|
-| pipeline.rs | magnitudes + 선택된 폴리라인 | `Vec<f64>` stroke weights | `edge::average_magnitude()` → **min..max 구간** 정규화 → `stroke * (0.75 + 0.25 * n)` |
+| stroke.rs | `Weighting` + 선택된 폴리라인 | `Vec<f64>` stroke weights | `Weighting::average_along()` → **min..max 구간** 정규화(`normalize::min_max()`) → `stroke * (0.75 + 0.25 * n)` |
 | bezier.rs | `Vec<Point>` | `String` (SVG path) | Catmull-Rom → cubic Bézier 제어점 계산 (2점이면 직선 `L`) |
 | color.rs | `DynamicImage` | `Vec<ColorCell>` | Pastel 모드에서만 실행. 8x8 격자 평균색 → hue 기준 파스텔 팔레트 매핑 |
 | svg.rs | `Vec<(String, f64)>` (+ cells) | `String` (SVG) | `create_svg_bw()` 또는 `create_svg_pastel()` |
@@ -372,7 +373,8 @@ x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5
 
 같은 "2.0"이 3.3배 차이났다. 일러스트가 철사처럼 얇게 보인 이유다.
 `STROKE_REFERENCE_DIMENSION`(300)으로 나눠 슬라이더 값이 「그림 대비 상대 굵기」를
-뜻하게 했다. 다른 기준값(`min_branch_pixels`·`scaled_epsilon`·`min_length`)과 같은 규칙이다.
+뜻하게 했다. 다른 기준값(`skeleton::min_branch_pixels`·`simplify::scaled_epsilon`·
+`selection::min_length`)과 같은 규칙이다 — 각 기준값은 그 값을 쓰는 모듈 안에 있다.
 
 **선화 경로에서는 이 비례가 필요 없다.** 굵기를 원본 획 두께(거리 변환 값 × 2)에서
 직접 가져오므로 이미 이미지 단위다. Stroke 슬라이더는 배율로만 쓰인다 —
@@ -433,11 +435,14 @@ Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–99, 기본 90)
                      에지 맵에 나타난다 (에지 픽셀 2.32% → 3.00%)
 Color(색상모드)  ──→ 0=흑백 / 1=파스텔 배경 (기본 흑백)
 Stroke(두께)     ──→ stroke weight 계산의 기준값 (1.0–5.0, 기본 2.0)
-Lines(선 개수)   ──→ 최종 선택 선 개수 (10–80, 기본 60)
+Lines(선 개수)   ──→ 최종 선택 선 개수 (20–200, 기본 60)
                      배경이 복잡한 사진에서 이목구비가 안 나오면 이 값을 올린다.
                      실측: 배경에 간판이 있는 인물 사진은 40슬롯 중 18개가
                      배경으로 가서, 30에서는 눈·코·입이 슬롯을 못 받고
-                     60에서는 다 받았다. 기본값을 60으로 둔 이유다
+                     60에서는 다 받았다. 기본값을 60으로 둔 이유다.
+                     **후보 폴리라인 수를 넘으면 더 늘지 않는다** — 상한이지
+                     목표치가 아니다 (실측: 인물 사진의 잇기 후 후보가 140개
+                     전후라 그 이상은 전부 그려도 같다)
 ```
 
 UI에 노출되지 않는 하드코딩 파라미터 (`front/src/domain/constants.ts`):
@@ -468,18 +473,19 @@ core 쪽 상수:
 | `SKIP_CROP_AREA_RATIO` | 0.85 | `crop.rs` | 이 비율 이상이면 크롭 생략 |
 | `MIN_SIDE_RATIO` | 0.3 | `crop.rs` | 크롭 한 변의 최소 비율 |
 | `MAX_OUTSIDE_DENSITY_RATIO` | 0.35 | `crop.rs` | 버리는 영역 허용 밀도 배율 |
-| `MIN_BRANCH_RATIO` / `MIN_BRANCH_FLOOR` | 0.01 / 4 | `pipeline.rs` | 가지 최소 픽셀 수 (한 변의 비율) |
-| `EPSILON_REFERENCE_DIMENSION` | 800.0 | `pipeline.rs` | RDP epsilon의 기준 해상도 |
-| `MIN_EPSILON` | 0.5 | `pipeline.rs` | 비례 축소된 epsilon의 하한 |
+| `MIN_BRANCH_RATIO` / `MIN_BRANCH_FLOOR` | 0.01 / 4 | `skeleton.rs` | 가지 최소 픽셀 수 (한 변의 비율) |
+| `EPSILON_REFERENCE_DIMENSION` | 800.0 | `simplify.rs` | RDP epsilon의 기준 해상도 |
+| `MIN_EPSILON` | 0.5 | `simplify.rs` | 비례 축소된 epsilon의 하한 |
 | `JOIN_GAP` | 5.0 | `pipeline.rs` | 가지를 이을 때 허용하는 끝점 간격(px) |
 | `TANGENT_SAMPLE` | 4 | `join.rs` | 접선을 재는 끝단 점 개수 |
 | `MIN_CONTINUATION_COS` | 0.6 | `join.rs` | 이어붙일 수 있는 최대 꺾임 (≈53도) |
 | `MIN_FLAT_FRACTION` | 0.40 | `ink.rs` | 선화로 보는 최소 평탄 비율 |
 | `MIN_INK_FRACTION`/`MAX_INK_FRACTION` | 0.005 / 0.35 | `ink.rs` | 잉크 양의 허용 범위 |
-| `MIN_STROKE_SCALE` | 0.75 | `pipeline.rs` | 가장 약한 에지가 받는 두께 비율 (사진 경로) |
-| `STROKE_REFERENCE_DIMENSION` | 300.0 | `pipeline.rs` | stroke 굵기의 기준 해상도 (사진 경로) |
-| `STROKE_SLIDER_NEUTRAL` | 2.0 | `pipeline.rs` | 선화 경로에서 「원본 그대로」인 슬라이더 값 |
-| `MIN_INK_STROKE` | 1.0 | `pipeline.rs` | 선화 경로 최소 굵기(px) |
+| `MIN_STROKE_SCALE` | 0.75 | `stroke.rs` | 가장 약한 에지가 받는 두께 비율 (사진 경로) |
+| `STROKE_REFERENCE_DIMENSION` | 300.0 | `stroke.rs` | stroke 굵기의 기준 해상도 (사진 경로) |
+| `STROKE_SLIDER_NEUTRAL` | 2.0 | `stroke.rs` | 선화 경로에서 「원본 그대로」인 슬라이더 값 |
+| `MIN_INK_STROKE` | 1.0 | `stroke.rs` | 선화 경로 최소 굵기(px) |
+| `FLAT_RANGE` | 1e-10 | `normalize.rs` | min..max 구간이 이보다 좁으면 정규화 불가 |
 | `ITERATIONS` | 2 | `smooth.rs` | Chaikin 반복 횟수 |
 | `MIN_LENGTH_RATIO` / `MIN_LENGTH_FLOOR` | 0.03 / 10.0 | `selection.rs` | 선택 후보 최소 길이 (한 변의 비율) |
 | `LENGTH_EXPONENT` | 0.4 | `selection.rs` | 길이 점수의 지수 (1.0이면 길이가 점수를 독점) |

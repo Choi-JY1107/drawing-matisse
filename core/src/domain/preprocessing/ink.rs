@@ -134,7 +134,7 @@ fn distance_to_background(mask: &[bool], width: u32, height: u32) -> Vec<f64> {
         .collect();
 
     // 화면 밖은 바탕으로 본다 — 테두리에 닿은 잉크가 무한대로 남지 않게 한다.
-    let sample = |distance: &Vec<f64>, x: i64, y: i64| -> f64 {
+    let sample = |distance: &[f64], x: i64, y: i64| -> f64 {
         let inside = x >= 0 && y >= 0 && x < w && y < h;
         match inside {
             true => distance[(y * w + x) as usize],

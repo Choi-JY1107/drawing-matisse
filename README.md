@@ -37,8 +37,13 @@
 ```bash
 npm run build   # 전체 빌드 (core WASM + front)
 npm run dev     # 개발 서버 → http://localhost:5173
+npm run test    # 골든 회귀 테스트 (출력이 예전과 같은지)
 npm run lint    # 전체 lint (Rust clippy + ESLint)
 ```
+
+`npm run test`는 `process()` 출력의 해시를 박아둔 값과 비교한다. 이 프로젝트의
+회귀는 「빌드는 되는데 그림이 미묘하게 달라짐」으로 나타나서, 타입 검사나 lint로는
+잡히지 않는다. 자세한 내용은 [docs/refactoring.md](docs/refactoring.md#검증-방법).
 
 ## 처리 파이프라인
 
@@ -61,6 +66,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 |------|------|
 | [docs/pipeline.md](docs/pipeline.md) | 단계별 데이터 흐름, 파라미터, 기준값 |
 | [docs/improvements.md](docs/improvements.md) | 선화 품질 개선 기록과 실패한 시도 |
+| [docs/refactoring.md](docs/refactoring.md) | 레이어 규칙, 구조 정리 기록, 골든 출력 검증법 |
 | [docs/palette.md](docs/palette.md) | 파스텔 색상표와 적용 방식 |
 | [docs/bem.md](docs/bem.md) | CSS 클래스 네이밍 규칙 |
 
@@ -74,7 +80,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | Edge | 에지 검출 감도 | 80–99 | 90 |
 
 | Stroke | 선 두께 | 1.0–5.0 | 2.0 |
-| Lines | 그릴 선 개수 | 10–80 | 60 |
+| Lines | 그릴 선 개수 | 20–200 | 60 |
 
 ## 알려진 한계
 
@@ -116,17 +122,22 @@ Auto-crop이 사람 대신 그 구조물을 피사체로 고른다** — 가드�
 ```
 core/                          Rust WASM (클린 아키텍처)
   src/domain/
+    point.rs, weighting.rs       전 모듈이 쓰는 값 (좌표, 굵기·점수의 근거 필드)
+    normalize.rs                 min..max 정규화 (stroke·selection 공유)
     preprocessing/               이미지 → 골격 (blur, ink, edge, thinning, crop)
                                  ink: 선화 판별 + Otsu 이진화 + 거리 변환
                                  edge: Sobel + 비최대 억제 + 히스테리시스
     tracing/                     에지 맵 → 폴리라인 (skeleton, join, simplify, smooth, selection)
-    rendering/                   폴리라인 → SVG (bezier, color, svg)
+    rendering/                   폴리라인 → SVG (bezier, color, stroke, svg)
   src/application/               파이프라인 오케스트레이션
-  src/infrastructure/            WASM 바인딩, 이미지 디코드, 디버그 출력
+  src/infrastructure/            WASM 바인딩, 이미지 디코드, 디버그 PNG 인코딩
 
 front/                         Vite + TypeScript (클린 아키텍처)
   src/domain/                    타입, 상수
-  src/application/               상태 관리, 파이프라인 실행
-  src/infrastructure/            WASM 래퍼, 파일/카메라 핸들링
-  src/ui/                        DOM, 상태 표시, 파라미터 컨트롤
+  src/application/               상태, 스텝 실행, 이미지 적재, 카메라 유스케이스
+  src/infrastructure/            WASM 래퍼, 파일/카메라 장치 I/O
+  src/ui/                        DOM 조작 전담 (상태·스텝·작업영역·파라미터)
 ```
+
+DOM 조작은 `ui/`에만, 외부 I/O는 `infrastructure/`에만 둔다.
+자세한 레이어 규칙과 리팩토링 기록은 [docs/refactoring.md](docs/refactoring.md).

@@ -1,30 +1,10 @@
-use crate::domain::point::Point;
 use image::GrayImage;
-
-/// 폴리라인이 지나는 위치들의 gradient magnitude 평균.
-/// 선 두께 계산(pipeline)과 선 선택 점수(selection)가 함께 쓴다.
-pub fn average_magnitude(polyline: &[Point], magnitudes: &[f64], width: u32) -> f64 {
-    if polyline.is_empty() {
-        return 0.0;
-    }
-
-    let w = width as usize;
-    let sum: f64 = polyline
-        .iter()
-        .map(|p| {
-            let idx = p.y as usize * w + p.x as usize;
-            magnitudes.get(idx).copied().unwrap_or(0.0)
-        })
-        .sum();
-
-    sum / polyline.len() as f64
-}
 
 /// Sobel → 비최대 억제 → 히스테리시스 이중 임계값.
 ///
-/// 반환하는 magnitude는 **억제 전 원본**이다. 선 두께(pipeline)와 선 선택 점수
-/// (selection)가 이 값을 쓰는데, 폴리라인 점은 능선 위에 놓이므로 억제 여부와
-/// 무관하게 같은 값을 읽는다.
+/// 반환하는 magnitude는 **억제 전 원본**이다. 선 두께(`rendering::stroke`)와
+/// 선 선택 점수(`tracing::selection`)가 `Weighting`을 통해 이 값을 쓰는데,
+/// 폴리라인 점은 능선 위에 놓이므로 억제 여부와 무관하게 같은 값을 읽는다.
 pub fn compute_sobel_edges(gray: &GrayImage, threshold_percentile: f64) -> (Vec<bool>, Vec<f64>) {
     let (width, height) = gray.dimensions();
     let (magnitudes, sectors) = compute_gradients(gray);

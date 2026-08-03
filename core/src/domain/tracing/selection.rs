@@ -1,5 +1,6 @@
+use crate::domain::normalize;
 use crate::domain::point::Point;
-use crate::domain::preprocessing::edge;
+use crate::domain::weighting::Weighting;
 use std::collections::HashMap;
 
 /// 격자를 4x4에서 6x6으로 좁혔다. 얼굴은 화면의 좁은 영역에 몰려 있어서
@@ -48,7 +49,7 @@ struct Candidate {
 /// 셀당 상한을 지키며 뽑고, 자리가 남으면 상한을 풀어 채운다.
 pub fn select_distributed(
     polylines: &[Vec<Point>],
-    magnitudes: &[f64],
+    weighting: &Weighting,
     max_count: usize,
     width: u32,
     height: u32,
@@ -61,7 +62,7 @@ pub fn select_distributed(
         .iter()
         .map(|p| compute_polyline_length(p))
         .collect();
-    let strengths = normalized_strengths(polylines, magnitudes, width);
+    let strengths = normalized_strengths(polylines, weighting, width);
     let longest = lengths.iter().cloned().fold(1.0_f64, f64::max);
 
     let build = |min_length: f64| -> Vec<Candidate> {
@@ -153,36 +154,25 @@ fn centrality(polyline: &[Point], width: u32, height: u32) -> f64 {
         return EDGE_OF_FRAME_WEIGHT;
     }
 
-    let n = polyline.len() as f64;
-    let (sum_x, sum_y) = polyline
-        .iter()
-        .fold((0.0, 0.0), |(sx, sy), p| (sx + p.x, sy + p.y));
-
+    let center = centroid(polyline);
     let half_w = (width as f64 / 2.0).max(1.0);
     let half_h = (height as f64 / 2.0).max(1.0);
-    let dx = ((sum_x / n) - half_w).abs() / half_w;
-    let dy = ((sum_y / n) - half_h).abs() / half_h;
+    let dx = (center.x - half_w).abs() / half_w;
+    let dy = (center.y - half_h).abs() / half_h;
     let offset = dx.max(dy).clamp(0.0, 1.0);
 
     EDGE_OF_FRAME_WEIGHT + (1.0 - EDGE_OF_FRAME_WEIGHT) * (1.0 - offset)
 }
 
-/// 에지 강도를 전체 폴리라인 중 min..max 구간으로 정규화
-fn normalized_strengths(polylines: &[Vec<Point>], magnitudes: &[f64], width: u32) -> Vec<f64> {
+/// 에지 강도를 전체 폴리라인 중 min..max 구간으로 정규화.
+/// 강약이 없으면(전부 같은 값) 모두 최고점으로 둬서 다른 신호가 순위를 정한다.
+fn normalized_strengths(polylines: &[Vec<Point>], weighting: &Weighting, width: u32) -> Vec<f64> {
     let raw: Vec<f64> = polylines
         .iter()
-        .map(|p| edge::average_magnitude(p, magnitudes, width))
+        .map(|p| weighting.average_along(p, width))
         .collect();
 
-    let min = raw.iter().cloned().fold(f64::MAX, f64::min);
-    let max = raw.iter().cloned().fold(0.0_f64, f64::max);
-    let range = max - min;
-
-    if range < 1e-10 {
-        return vec![1.0; raw.len()];
-    }
-
-    raw.iter().map(|&m| (m - min) / range).collect()
+    normalize::min_max(&raw).unwrap_or_else(|| vec![1.0; raw.len()])
 }
 
 /// 0.0 = 완전한 직선, 1.0 = 충분히 구불구불하거나 닫힌 곡선
@@ -203,16 +193,20 @@ fn curviness(points: &[Point], length: f64) -> f64 {
 }
 
 fn compute_cell(polyline: &[Point], width: u32, height: u32) -> u32 {
+    let center = centroid(polyline);
+    let col = ((center.x / width as f64) * GRID_COLS as f64).min(GRID_COLS as f64 - 1.0) as u32;
+    let row = ((center.y / height as f64) * GRID_ROWS as f64).min(GRID_ROWS as f64 - 1.0) as u32;
+    row * GRID_COLS + col
+}
+
+/// 폴리라인의 무게중심. 셀 배정과 중심 가중치가 함께 쓴다.
+fn centroid(polyline: &[Point]) -> Point {
+    let n = polyline.len() as f64;
     let (sum_x, sum_y) = polyline
         .iter()
         .fold((0.0, 0.0), |(sx, sy), p| (sx + p.x, sy + p.y));
-    let n = polyline.len() as f64;
-    let cx = sum_x / n;
-    let cy = sum_y / n;
 
-    let col = ((cx / width as f64) * GRID_COLS as f64).min(GRID_COLS as f64 - 1.0) as u32;
-    let row = ((cy / height as f64) * GRID_ROWS as f64).min(GRID_ROWS as f64 - 1.0) as u32;
-    row * GRID_COLS + col
+    Point::new(sum_x / n, sum_y / n)
 }
 
 fn compute_polyline_length(points: &[Point]) -> f64 {

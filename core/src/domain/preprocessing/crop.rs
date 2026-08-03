@@ -1,9 +1,12 @@
-/// 에지 밀도가 높은 영역(= 피사체)을 찾아 크롭 영역을 계산한다.
-///
-/// 인물이 화면의 일부만 차지하면 얼굴 특징이 몇 픽셀로 줄어들고,
-/// 이중 윤곽 두 줄의 간격이 좁아져 추적기가 그 사이를 왕복하며 매듭이 된다.
-/// 피사체 영역만 잘라 다시 전처리하면 같은 알고리즘으로도 얼굴이 살아난다.
-/// 임계값 백분위도 피사체 기준으로 재계산되어 디테일이 늘어난다.
+//! 에지 밀도가 높은 영역(= 피사체)을 찾아 크롭 영역을 계산한다.
+//!
+//! 인물이 화면의 일부만 차지하면 얼굴 특징이 몇 픽셀로 줄어들고,
+//! 이중 윤곽 두 줄의 간격이 좁아져 추적기가 그 사이를 왕복하며 매듭이 된다.
+//! 피사체 영역만 잘라 다시 전처리하면 같은 알고리즘으로도 얼굴이 살아난다.
+//! 임계값 백분위도 피사체 기준으로 재계산되어 디테일이 늘어난다.
+
+use crate::domain::point::Point;
+
 const GRID: u32 = 16;
 
 /// 전체 에지 픽셀 중 이 비율을 담는 **최소 면적** 영역을 피사체로 본다.
@@ -50,8 +53,16 @@ impl CropRegion {
         self.x == 0 && self.y == 0 && self.width == width && self.height == height
     }
 
+    fn area(&self) -> f64 {
+        self.width as f64 * self.height as f64
+    }
+
+    fn contains(&self, x: u32, y: u32) -> bool {
+        x >= self.x && x < self.x + self.width && y >= self.y && y < self.y + self.height
+    }
+
     /// 주어진 바운딩 박스를 모두 담도록 넓힌다.
-    pub fn union(&self, bounds: (u32, u32, u32, u32)) -> Self {
+    fn union(&self, bounds: (u32, u32, u32, u32)) -> Self {
         let (bx0, by0, bx1, by1) = bounds;
         let x0 = self.x.min(bx0);
         let y0 = self.y.min(by0);
@@ -81,10 +92,63 @@ pub fn find_dense_region(edges: &[bool], width: u32, height: u32) -> CropRegion 
         return full;
     }
 
-    let Some((col0, row0, col1, row1)) = smallest_covering_box(&counts, total) else {
+    let Some(cells) = smallest_covering_box(&counts, total) else {
         return full;
     };
 
+    let Some(region) = to_pixel_region(cells, width, height) else {
+        return full;
+    };
+
+    if region.area() / full.area() >= SKIP_CROP_AREA_RATIO {
+        return full;
+    }
+
+    if !outside_is_empty(edges, &region, &full, total) {
+        return full;
+    }
+
+    region
+}
+
+/// 가장 긴 윤곽선은 통째로 크롭 안에 들어가야 한다.
+///
+/// `find_dense_region`은 에지 **밀도**로 영역을 고른다. 비최대 억제와
+/// 히스테리시스로 에지 맵이 촘촘해지자, 얼굴 중에서도 디테일이 가장 많은
+/// 부위(안경·눈)가 주변보다 압도적으로 밀해져 그 띠만 남기고 머리를
+/// 잘라내기 시작했다 (`MAX_OUTSIDE_DENSITY_RATIO` 가드를 통과해버린다).
+///
+/// 선화에서 가장 긴 윤곽선이 반토막 난 결과는 어떤 경우에도 옳지 않다.
+/// 그 선의 바운딩 박스를 크롭에 합쳐 하한으로 쓴다. 긴 배경선이 1위인
+/// 사진에서는 크롭이 전체로 넓어지는데, 잘못된 크롭보다 안전한 실패다.
+pub fn extend_to_longest_contour(region: CropRegion, branches: &[Vec<Point>]) -> CropRegion {
+    let longest = branches
+        .iter()
+        .max_by_key(|branch| branch.len())
+        .filter(|branch| branch.len() >= 2);
+
+    let Some(branch) = longest else {
+        return region;
+    };
+
+    let bounds = branch.iter().fold(
+        (u32::MAX, u32::MAX, 0_u32, 0_u32),
+        |(x0, y0, x1, y1), point| {
+            let (x, y) = (point.x as u32, point.y as u32);
+            (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1))
+        },
+    );
+
+    region.union(bounds)
+}
+
+/// 셀 단위 박스를 여백·최소 변 길이를 적용한 픽셀 영역으로 바꾼다.
+/// 폭이나 높이가 0으로 뭉개지면 None.
+fn to_pixel_region(
+    (col0, row0, col1, row1): (u32, u32, u32, u32),
+    width: u32,
+    height: u32,
+) -> Option<CropRegion> {
     let cell_w = (width as f64) / (GRID as f64);
     let cell_h = (height as f64) / (GRID as f64);
 
@@ -99,54 +163,28 @@ pub fn find_dense_region(edges: &[bool], width: u32, height: u32) -> CropRegion 
     let w = x1.saturating_sub(x0);
     let h = y1.saturating_sub(y0);
 
-    if w == 0 || h == 0 {
-        return full;
-    }
-
-    let inside_area = w as f64 * h as f64;
-    let full_area = width as f64 * height as f64;
-
-    if inside_area / full_area >= SKIP_CROP_AREA_RATIO {
-        return full;
-    }
-
-    if !outside_is_empty(
-        edges,
-        width,
-        (x0, y0, x1, y1),
-        total,
-        inside_area,
-        full_area,
-    ) {
-        return full;
-    }
-
-    CropRegion {
-        x: x0,
-        y: y0,
-        width: w,
-        height: h,
+    match w == 0 || h == 0 {
+        true => None,
+        false => Some(CropRegion {
+            x: x0,
+            y: y0,
+            width: w,
+            height: h,
+        }),
     }
 }
 
 /// 버리는 영역이 남기는 영역보다 충분히 비어 있는지
-fn outside_is_empty(
-    edges: &[bool],
-    width: u32,
-    (x0, y0, x1, y1): (u32, u32, u32, u32),
-    total: u32,
-    inside_area: f64,
-    full_area: f64,
-) -> bool {
-    let outside_area = full_area - inside_area;
+fn outside_is_empty(edges: &[bool], region: &CropRegion, full: &CropRegion, total: u32) -> bool {
+    let outside_area = full.area() - region.area();
     if outside_area <= 0.0 {
         return false;
     }
 
-    let inside = count_in_box(edges, width, (x0, y0, x1, y1));
+    let inside = count_inside(edges, full.width, region);
     let outside = total.saturating_sub(inside);
 
-    let inside_density = inside as f64 / inside_area;
+    let inside_density = inside as f64 / region.area();
     let outside_density = outside as f64 / outside_area;
 
     if inside_density <= 0.0 {
@@ -156,7 +194,7 @@ fn outside_is_empty(
     outside_density / inside_density <= MAX_OUTSIDE_DENSITY_RATIO
 }
 
-fn count_in_box(edges: &[bool], width: u32, (x0, y0, x1, y1): (u32, u32, u32, u32)) -> u32 {
+fn count_inside(edges: &[bool], width: u32, region: &CropRegion) -> u32 {
     let mut count = 0;
 
     for (i, &is_edge) in edges.iter().enumerate() {
@@ -167,7 +205,7 @@ fn count_in_box(edges: &[bool], width: u32, (x0, y0, x1, y1): (u32, u32, u32, u3
         let x = (i as u32) % width;
         let y = (i as u32) / width;
 
-        if x >= x0 && x < x1 && y >= y0 && y < y1 {
+        if region.contains(x, y) {
             count += 1;
         }
     }
@@ -202,17 +240,8 @@ fn count_per_cell(edges: &[bool], width: u32, height: u32) -> Vec<u32> {
 fn smallest_covering_box(counts: &[u32], total: u32) -> Option<(u32, u32, u32, u32)> {
     let g = GRID as usize;
     let needed = ((total as f64) * KEEP_RATIO).ceil() as u32;
+    let sums = prefix_sums(counts, g);
 
-    // sums[r][c] = (0,0)~(r-1,c-1) 누적합
-    let mut sums = vec![0_u32; (g + 1) * (g + 1)];
-    for r in 0..g {
-        for c in 0..g {
-            let above = sums[r * (g + 1) + c + 1];
-            let left = sums[(r + 1) * (g + 1) + c];
-            let diag = sums[r * (g + 1) + c];
-            sums[(r + 1) * (g + 1) + c + 1] = counts[r * g + c] + above + left - diag;
-        }
-    }
     let box_sum = |r0: usize, c0: usize, r1: usize, c1: usize| -> u32 {
         sums[(r1 + 1) * (g + 1) + c1 + 1] + sums[r0 * (g + 1) + c0]
             - sums[r0 * (g + 1) + c1 + 1]
@@ -241,6 +270,22 @@ fn smallest_covering_box(counts: &[u32], total: u32) -> Option<(u32, u32, u32, u
     }
 
     best
+}
+
+/// sums[r][c] = (0,0)~(r-1,c-1) 누적합
+fn prefix_sums(counts: &[u32], g: usize) -> Vec<u32> {
+    let mut sums = vec![0_u32; (g + 1) * (g + 1)];
+
+    for r in 0..g {
+        for c in 0..g {
+            let above = sums[r * (g + 1) + c + 1];
+            let left = sums[(r + 1) * (g + 1) + c];
+            let diag = sums[r * (g + 1) + c];
+            sums[(r + 1) * (g + 1) + c + 1] = counts[r * g + c] + above + left - diag;
+        }
+    }
+
+    sums
 }
 
 fn expand_to_min(start: u32, end: u32, limit: u32) -> (u32, u32) {

@@ -1,33 +1,25 @@
-import { process } from '../../../core/pkg/core.js';
-import { STEP_NAMES, STEP_DESCRIPTIONS, FINAL_STEP } from '../domain/constants';
+import { FINAL_STEP } from '../domain/constants';
 import { state } from './state';
-import { dom } from '../ui/dom';
-import { showStatus, delay } from '../ui/status';
+import { runPipeline } from '../infrastructure/wasm';
 import { getParameters } from '../ui/params';
+import { isDebugMode, showFirstStep, showStepProgress } from '../ui/steps';
+import { showStatus } from '../ui/status';
+import { clearOutput, showOutput } from '../ui/workspace';
 
+/// 'Processing...' 이 화면에 그려질 틈을 주는 지연(ms).
+/// WASM 호출이 메인 스레드를 붙잡기 때문에 양보가 필요하다.
+const RENDER_YIELD_MS = 10;
+
+/// 새 이미지가 들어왔을 때 스텝을 처음으로 되돌린다.
+/// Debug 모드가 아니면 곧바로 최종 결과까지 만든다.
 export function resetSteps(): void {
   state.currentStep = 0;
-  dom.nextStepBtn.disabled = false;
-  dom.nextStepBtn.textContent = `Next: 1. ${STEP_NAMES[1]}`;
-  dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[1]}`;
-  dom.resultContainer.innerHTML = '';
+  showFirstStep();
+  clearOutput();
 
-  if (!dom.debugModeCheckbox.checked) {
+  if (!isDebugMode()) {
     runStep(FINAL_STEP);
   }
-}
-
-function updateStepUI(): void {
-  if (state.currentStep >= FINAL_STEP) {
-    dom.nextStepBtn.textContent = 'Done';
-    dom.nextStepBtn.disabled = true;
-    dom.stepDesc.textContent = '';
-    return;
-  }
-
-  const nextStep = state.currentStep + 1;
-  dom.nextStepBtn.textContent = `Next: ${nextStep}. ${STEP_NAMES[nextStep]}`;
-  dom.stepDesc.textContent = `description: ${STEP_DESCRIPTIONS[nextStep]}`;
 }
 
 export async function runStep(step?: number): Promise<void> {
@@ -43,35 +35,17 @@ export async function runStep(step?: number): Promise<void> {
 
   state.currentStep = targetStep;
   state.isProcessing = true;
-  updateStepUI();
+  showStepProgress(state.currentStep);
   showStatus('Processing...');
 
-  await delay(10);
+  await delay(RENDER_YIELD_MS);
 
   try {
-    const params = getParameters();
     const startTime = performance.now();
-
-    const result = process(
-      state.currentImageBuffer,
-      targetStep,
-      params.blur,
-      params.threshold,
-      params.simplify,
-      params.lineCount,
-      params.strokeWidth,
-      params.maxDimension,
-      params.colorMode,
-      params.autoCrop,
-    );
-
+    const output = runPipeline(state.currentImageBuffer, targetStep, getParameters());
     const elapsed = Math.round(performance.now() - startTime);
 
-    dom.resultContainer.innerHTML =
-      targetStep === 1
-        ? `<img src="data:image/png;base64,${result}" alt="Step ${targetStep}">`
-        : result;
-
+    showOutput(targetStep, output);
     showStatus(`${elapsed}ms`);
   } catch (error) {
     console.error('Processing error:', error);
@@ -79,4 +53,8 @@ export async function runStep(step?: number): Promise<void> {
   } finally {
     state.isProcessing = false;
   }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

@@ -91,19 +91,18 @@ fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> Stri
     }
 
     if count == 0 {
-        return format!(
-            "#{:02x}{:02x}{:02x}",
-            GRAY_PASTEL.0, GRAY_PASTEL.1, GRAY_PASTEL.2
-        );
+        return to_hex(GRAY_PASTEL);
     }
 
     let avg_r = sum_r / count as f64;
     let avg_g = sum_g / count as f64;
     let avg_b = sum_b / count as f64;
 
-    let (pastel_r, pastel_g, pastel_b) = map_to_pastel(avg_r, avg_g, avg_b);
+    to_hex(map_to_pastel(avg_r, avg_g, avg_b))
+}
 
-    format!("#{:02x}{:02x}{:02x}", pastel_r, pastel_g, pastel_b)
+fn to_hex((r, g, b): (u8, u8, u8)) -> String {
+    format!("#{:02x}{:02x}{:02x}", r, g, b)
 }
 
 /// 파스텔이 팔레트 색을 온전히 드러내는 chroma 기준.
