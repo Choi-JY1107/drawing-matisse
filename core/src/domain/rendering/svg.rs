@@ -75,11 +75,38 @@ fn push_blurred_background(svg: &mut String, cells: &[ColorCell], width: u32, he
         blur_radius
     ));
 
+    // feGaussianBlur는 색뿐 아니라 **알파도 번지게 한다.** 셀을 이미지 경계에 딱
+    // 맞춰 그리면 경계에서 알파가 0.5로 떨어져 배경색이 절반만 찍히고, 3σ 안쪽까지
+    // 반투명한 띠가 생긴다 (240px 이미지에서 한 변의 19%). 테두리 셀을 3σ 바깥으로
+    // 늘려 페이드 구간이 viewBox 밖에서 끝나게 한다.
+    let bleed = (blur_radius * 3) as i64;
+
     svg.push_str("<g filter=\"url(#bg-blur)\">");
     for cell in cells {
+        let left = match cell.x == 0 {
+            true => -bleed,
+            false => cell.x as i64,
+        };
+        let top = match cell.y == 0 {
+            true => -bleed,
+            false => cell.y as i64,
+        };
+        let right = match cell.x + cell.w >= width {
+            true => width as i64 + bleed,
+            false => (cell.x + cell.w) as i64,
+        };
+        let bottom = match cell.y + cell.h >= height {
+            true => height as i64 + bleed,
+            false => (cell.y + cell.h) as i64,
+        };
+
         svg.push_str(&format!(
             "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>",
-            cell.x, cell.y, cell.w, cell.h, cell.color
+            left,
+            top,
+            right - left,
+            bottom - top,
+            cell.color
         ));
     }
     svg.push_str("</g>");

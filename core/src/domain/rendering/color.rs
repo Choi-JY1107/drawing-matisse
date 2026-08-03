@@ -12,30 +12,23 @@ pub struct ColorCell {
     pub color: String,
 }
 
-/// 파스텔 팔레트: (hue 기준각도, R, G, B)
-const PASTEL_PALETTE: [(f64, u8, u8, u8); 17] = [
-    (0.0, 0xFF, 0x9E, 0x9B),   // 빨강 → 연분홍
-    (15.0, 0xFF, 0xA9, 0x8F),  // 주홍 → 피치
-    (30.0, 0xFF, 0xD0, 0xA1),  // 오렌지 → 연오렌지
-    (40.0, 0xFF, 0xE0, 0xC6),  // 피치 → 크림
-    (50.0, 0xFF, 0xF5, 0x6E),  // 황금 → 밝은 노랑
-    (60.0, 0xFF, 0xFA, 0x82),  // 노랑 → 연노랑
-    (90.0, 0xBC, 0xFF, 0x66),  // 연두 → 라임
-    (120.0, 0x68, 0xD1, 0x68), // 초록 → 연초록
-    (150.0, 0x98, 0xEB, 0xDC), // 민트 → 연민트
-    (170.0, 0x46, 0xD2, 0xD2), // 틸 → 연틸
-    (190.0, 0xAC, 0xF3, 0xFF), // 시안 → 연시안
-    (210.0, 0x93, 0xDA, 0xFF), // 하늘 → 연하늘
-    (230.0, 0xBE, 0xCD, 0xFF), // 파랑 → 연파랑
-    (270.0, 0xD0, 0xAA, 0xFF), // 보라 → 연보라
-    (300.0, 0xFF, 0x82, 0xFF), // 마젠타 → 연마젠타
-    (330.0, 0xFF, 0xB6, 0xC1), // 핑크 → 연핑크
-    (360.0, 0xFF, 0x9E, 0x9B), // wrap-around (빨강)
-];
+/// 배경 워시가 쓸 수 있는 명도 범위.
+///
+/// 원본 명도를 그대로 쓰면 안 된다 — 검은 머리가 #333이 되고 그 위에 올라가는
+/// **검은 선이 사라진다.** 선이 읽히는 하한까지만 압축하고 그 안에서 원본의
+/// 명도 순서를 유지한다. `WASH_FLOOR`(#828282)에서 검은 선의 대비는 6.2:1이다.
+const WASH_FLOOR: f64 = 130.0;
+const WASH_CEIL: f64 = 250.0;
 
-const GRAY_PASTEL: (u8, u8, u8) = (0xE6, 0xE6, 0xE6);
+/// 원본 채도를 얼마나 남길지. 1.0이면 원본 그대로, 0.0이면 무채색.
+/// 낮출수록 수채 밑그림처럼 연해지고, 올리면 원본 사진에 가까워진다.
+const WASH_SATURATION: f64 = 0.45;
 
-/// 이미지를 격자로 나누고 각 셀의 평균 색상을 파스텔 팔레트에서 매핑
+/// 표본이 없는 셀의 대체색 (`WASH_FLOOR`~`WASH_CEIL`의 중간).
+/// 이미지가 격자보다 작아 셀 폭이 0이 될 때만 쓰인다.
+const WASH_FALLBACK: (u8, u8, u8) = (0xBE, 0xBE, 0xBE);
+
+/// 이미지를 격자로 나누고 각 셀의 평균 색상을 배경 워시 색으로 바꾼다
 pub fn sample_grid_colors(img: &DynamicImage) -> Vec<ColorCell> {
     let (width, height) = img.dimensions();
     let cell_w = width / GRID_COLS;
@@ -91,110 +84,39 @@ fn sample_cell_color(img: &DynamicImage, x: u32, y: u32, w: u32, h: u32) -> Stri
     }
 
     if count == 0 {
-        return to_hex(GRAY_PASTEL);
+        return to_hex(WASH_FALLBACK);
     }
 
     let avg_r = sum_r / count as f64;
     let avg_g = sum_g / count as f64;
     let avg_b = sum_b / count as f64;
 
-    to_hex(map_to_pastel(avg_r, avg_g, avg_b))
+    to_hex(map_to_wash(avg_r, avg_g, avg_b))
 }
 
 fn to_hex((r, g, b): (u8, u8, u8)) -> String {
     format!("#{:02x}{:02x}{:02x}", r, g, b)
 }
 
-/// 파스텔이 팔레트 색을 온전히 드러내는 chroma 기준.
+/// 원본 RGB를 배경 워시 색으로 바꾼다. **원본의 hue와 명도 순서를 유지한다.**
 ///
-/// chroma는 `(max - min) / 255`로, HSV 채도처럼 **max로 나누지 않는다.**
-/// 이 차이가 「파스텔 색이 이상하다」의 원인이었다. 검은 머리(실측 RGB
-/// 53,47,58)는 채널 차가 11뿐인 사실상 무채색인데, HSV 채도로 재면
-/// (58-47)/58 = 0.18이라 무채색 문턱(0.12)을 넘고 hue 271도로 읽혀
-/// **밝은 보라 #d2afff**가 됐다. max로 나누는 순간 어두운 픽셀의 미세한
-/// 채널 차가 증폭되기 때문이다. 절대 chroma로 재면 같은 픽셀이 0.04라
-/// 회색에 가깝게 남는다.
-const CHROMA_FULL: f64 = 0.30;
-
-/// 원본 RGB를 파스텔 팔레트에서 가장 가까운 색으로 매핑.
+/// 팔레트 스냅을 쓰지 않는다. 예전 구현은 hue를 17색 팔레트에 몰아넣고 진하기를
+/// 절대 chroma에 비례시켰는데, 어두운 색은 `max - min`도 같이 줄어들어 진하기가
+/// 떨어졌다. 그래서 **어두운 색이 더 밝게** 나왔다 — 실측으로 어두운 빨강
+/// `[60,8,8]`이 `#f7b7b5`, 밝은 빨강 `[255,40,40]`이 `#ffaaa8`로 순서가 뒤집혔고
+/// 순수 검정은 `#e6e6e6`(밝은 회색)이 됐다. 명암 정보가 통째로 사라져서
+/// 검은 머리와 밝은 벽이 같은 색이 됐다.
 ///
-/// 파스텔의 진하기는 **원본 chroma에 비례**한다. 예전에는 채도를 무채색
-/// 판정에만 쓰고 버렸기 때문에 살짝 물든 벽이든 검은 머리든 팔레트 색을
-/// 100% 강도로 받았다 — 얼굴이 형광 주황, 머리가 형광 보라로 나온 이유다.
-fn map_to_pastel(r: f64, g: f64, b: f64) -> (u8, u8, u8) {
-    let strength = (compute_chroma(r, g, b) / CHROMA_FULL).clamp(0.0, 1.0);
-    let (hue_r, hue_g, hue_b) = find_nearest_pastel(compute_hue(r, g, b));
+/// 지금은 luma를 기준으로 (1) 명도를 선이 읽히는 범위로 압축하고 (2) 채도만
+/// 낮춘다. 편차를 luma 기준으로 줄이므로 hue가 돌지 않는다.
+fn map_to_wash(r: f64, g: f64, b: f64) -> (u8, u8, u8) {
+    let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let target = WASH_FLOOR + (luma / 255.0) * (WASH_CEIL - WASH_FLOOR);
 
-    // chroma가 0에 가까우면 회색 파스텔로 연속적으로 수렴한다.
-    // 문턱 하나로 갈랐을 때는 그 경계에서 회색이 형광색으로 튀었다.
-    let toned = |hue_channel: u8, gray_channel: u8| -> f64 {
-        gray_channel as f64 + (hue_channel as f64 - gray_channel as f64) * strength
+    // 원본의 채널 편차를 그대로 축소해 옮긴다 (hue 보존, 채도만 감소)
+    let washed = |channel: f64| -> u8 {
+        (target + (channel - luma) * WASH_SATURATION).clamp(0.0, 255.0) as u8
     };
 
-    // 원본이 밝을수록 흰색과 더 섞는다 (밝은 영역이 더 연해진다)
-    let blend = 0.3 * (r + g + b) / (3.0 * 255.0);
-    let lighten = |value: f64| (value * (1.0 - blend) + 255.0 * blend).min(255.0) as u8;
-
-    (
-        lighten(toned(hue_r, GRAY_PASTEL.0)),
-        lighten(toned(hue_g, GRAY_PASTEL.1)),
-        lighten(toned(hue_b, GRAY_PASTEL.2)),
-    )
-}
-
-fn find_nearest_pastel(hue: f64) -> (u8, u8, u8) {
-    let mut best_dist = f64::MAX;
-    let mut best = (
-        PASTEL_PALETTE[0].1,
-        PASTEL_PALETTE[0].2,
-        PASTEL_PALETTE[0].3,
-    );
-
-    for &(palette_hue, r, g, b) in &PASTEL_PALETTE {
-        let dist = hue_distance(hue, palette_hue);
-        if dist < best_dist {
-            best_dist = dist;
-            best = (r, g, b);
-        }
-    }
-
-    best
-}
-
-fn hue_distance(a: f64, b: f64) -> f64 {
-    let diff = (a - b).abs();
-    diff.min(360.0 - diff)
-}
-
-fn compute_hue(r: f64, g: f64, b: f64) -> f64 {
-    let r = r / 255.0;
-    let g = g / 255.0;
-    let b = b / 255.0;
-    let max = r.max(g).max(b);
-    let min = r.min(g).min(b);
-    let d = max - min;
-
-    if d.abs() < 1e-10 {
-        return 0.0;
-    }
-
-    let h = match () {
-        _ if (max - r).abs() < 1e-10 => 60.0 * (((g - b) / d) % 6.0),
-        _ if (max - g).abs() < 1e-10 => 60.0 * ((b - r) / d + 2.0),
-        _ => 60.0 * ((r - g) / d + 4.0),
-    };
-
-    match h < 0.0 {
-        true => h + 360.0,
-        false => h,
-    }
-}
-
-/// 절대 chroma. HSV 채도 `(max-min)/max`와 달리 max로 나누지 않으므로
-/// 어두운 픽셀의 미세한 채널 차가 채도로 증폭되지 않는다.
-fn compute_chroma(r: f64, g: f64, b: f64) -> f64 {
-    let max = r.max(g).max(b);
-    let min = r.min(g).min(b);
-
-    (max - min) / 255.0
+    (washed(r), washed(g), washed(b))
 }

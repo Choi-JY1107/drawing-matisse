@@ -358,7 +358,7 @@ x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5
 |------|------|------|------|
 | stroke.rs | `Weighting` + 선택된 폴리라인 | `Vec<f64>` stroke weights | `Weighting::average_along()` → **min..max 구간** 정규화(`normalize::min_max()`) → `stroke * (0.75 + 0.25 * n)` |
 | bezier.rs | `Vec<Point>` | `String` (SVG path) | Catmull-Rom → cubic Bézier 제어점 계산 (2점이면 직선 `L`) |
-| color.rs | `DynamicImage` | `Vec<ColorCell>` | Pastel 모드에서만 실행. 8x8 격자 평균색 → hue 기준 파스텔 팔레트 매핑 |
+| color.rs | `DynamicImage` | `Vec<ColorCell>` | Pastel 모드에서만 실행. 8x8 격자 평균색 → 명도 압축 + 채도 감소 워시 (hue 유지) |
 | svg.rs | `Vec<(String, f64)>` (+ cells) | `String` (SVG) | `create_svg_bw()` 또는 `create_svg_pastel()` |
 
 ### stroke 굵기도 해상도에 비례해야 한다
@@ -415,9 +415,15 @@ x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5
 | 모드 | `color_mode` | 렌더링 |
 |------|-------------|--------|
 | B&W | 0 | 흰 배경 + 검은 선 |
-| Pastel | 1 | 파스텔 격자 배경(`feGaussianBlur`로 블러 처리) + 검은 선 |
+| Pastel | 1 | 원본 색 워시 격자 배경(`feGaussianBlur`로 블러 처리) + 검은 선 |
 
-파스텔 배경의 블러 반경은 `max(긴 변 / 16, 10)`으로 이미지 크기에 비례한다.
+배경 블러 반경은 `max(긴 변 / 16, 10)`으로 이미지 크기에 비례한다.
+
+워시는 원본의 hue를 유지하고 명도를 130~250으로 압축한 뒤 채도만 낮춘다.
+명도 하한이 0이 아닌 이유는 **검은 선이 배경에 묻히지 않아야** 하기 때문이다
+(하한에서 검은 선 대비 5.46:1). 블러가 알파까지 번지므로 테두리 셀을 3σ 바깥으로
+늘려 그린다 — 그래서 출력에 음수 좌표 rect가 나온다.
+자세한 내용과 실측값은 [palette.md](palette.md).
 
 ## 파라미터 영향 범위
 
@@ -493,8 +499,9 @@ core 쪽 상수:
 | `WIGGLE_FULL` | 2.5 | `selection.rs` | 곡률 만점 기준 (길이/양끝거리) |
 | `EDGE_OF_FRAME_WEIGHT` | 0.25 | `selection.rs` | 화면 테두리 선의 점수 배율 |
 | `GRID_COLS`/`GRID_ROWS` | 6 | `selection.rs` | 공간 분산 격자 |
-| `GRID_COLS`/`GRID_ROWS` | 8 | `color.rs` | 파스텔 색상 샘플링 격자 |
-| `CHROMA_FULL` | 0.30 | `color.rs` | 파스텔이 팔레트 색을 온전히 드러내는 chroma 기준 |
+| `GRID_COLS`/`GRID_ROWS` | 8 | `color.rs` | 배경 색상 샘플링 격자 |
+| `WASH_FLOOR` / `WASH_CEIL` | 130.0 / 250.0 | `color.rs` | 배경 워시의 명도 범위 (하한은 검은 선 대비를 지키는 값) |
+| `WASH_SATURATION` | 0.45 | `color.rs` | 원본 채도를 얼마나 남길지 |
 
 ### 선 선택 점수
 

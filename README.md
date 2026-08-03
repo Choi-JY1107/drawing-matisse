@@ -67,7 +67,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | [docs/pipeline.md](docs/pipeline.md) | 단계별 데이터 흐름, 파라미터, 기준값 |
 | [docs/improvements.md](docs/improvements.md) | 선화 품질 개선 기록과 실패한 시도 |
 | [docs/refactoring.md](docs/refactoring.md) | 레이어 규칙, 구조 정리 기록, 골든 출력 검증법 |
-| [docs/palette.md](docs/palette.md) | 파스텔 색상표와 적용 방식 |
+| [docs/palette.md](docs/palette.md) | Pastel 모드 배경 색 계산과 실측값 |
 | [docs/bem.md](docs/bem.md) | CSS 클래스 네이밍 규칙, UI 서체·대비·정렬 결정 |
 
 ## 파라미터
@@ -75,7 +75,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | 파라미터 | 설명 | 범위 | 기본값 |
 |---------|------|------|--------|
 | Quality | 처리 해상도 | Original / High / Medium / Low | Medium |
-| Color | 색상 모드 | B&W / Pastel | B&W |
+| Color | 색상 모드 (Pastel은 원본 색을 흐린 배경으로 깔아준다) | B&W / Pastel | B&W |
 | Auto-crop | 피사체 영역 자동 확대 (배경이 복잡하면 가드가 거부) | on / off | on |
 | Edge | 에지 검출 감도 — **낮출수록 디테일이 늘어난다** | 80–99 | 90 |
 | Stroke | 선 두께 기준값 (해상도에 비례해 조정) | 1.0–5.0 | 2.0 |

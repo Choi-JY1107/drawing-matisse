@@ -14,7 +14,7 @@ CSS 클래스명에 BEM(Block__Element--Modifier) 방법론을 적용.
 | `field` | 파라미터 한 줄 (라벨 · 컨트롤 · 값) |
 | `btn` | 버튼 (블록 어디서든 재사용) |
 | `toggle` | 체크박스 + 라벨 |
-| `swatches` / `swatch` | 흑백/파스텔 팔레트 선택 |
+| `swatches` / `swatch` | 흑백/컬러 모드 선택 |
 | `camera` | 웹캠 촬영 영역 |
 | `workspace` | 원본/결과 이미지 비교 영역 |
 | `status` | 상태 메시지 |
