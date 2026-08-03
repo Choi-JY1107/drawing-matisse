@@ -41,7 +41,7 @@
     │  ┌─── rendering (폴리라인 → SVG) ───────────────┐
     │  │  stroke.rs    경로별 stroke 두께             │
     │  │  bezier.rs    Catmull-Rom → Bézier 곡선      │
-    │  │  color.rs     8x8 격자 색상 → 파스텔 매핑     │
+    │  │  color.rs     8x8 격자 색상 → 배경 워시 매핑   │
     │  │  svg.rs       SVG 문자열 생성                │
     │  └──────────────────────────────────────────────┘
     │
@@ -358,8 +358,8 @@ x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5
 |------|------|------|------|
 | stroke.rs | `Weighting` + 선택된 폴리라인 | `Vec<f64>` stroke weights | `Weighting::average_along()` → **min..max 구간** 정규화(`normalize::min_max()`) → `stroke * (0.75 + 0.25 * n)` |
 | bezier.rs | `Vec<Point>` | `String` (SVG path) | Catmull-Rom → cubic Bézier 제어점 계산 (2점이면 직선 `L`) |
-| color.rs | `DynamicImage` | `Vec<ColorCell>` | Pastel 모드에서만 실행. 8x8 격자 평균색 → 명도 압축 + 채도 감소 워시 (hue 유지) |
-| svg.rs | `Vec<(String, f64)>` (+ cells) | `String` (SVG) | `create_svg_bw()` 또는 `create_svg_pastel()` |
+| color.rs | `DynamicImage` | `Vec<ColorCell>` | Color 모드에서만 실행. 8x8 격자 평균색 → 명도 압축 + 채도 감소 워시 (hue 유지) |
+| svg.rs | `Vec<(String, f64)>` (+ cells) | `String` (SVG) | `create_svg_bw()` 또는 `create_svg_color()` |
 
 ### stroke 굵기도 해상도에 비례해야 한다
 
@@ -415,7 +415,7 @@ x326..342)는 붙지 못한다. 그 조각의 끝점이 고리 몸통에서도 5
 | 모드 | `color_mode` | 렌더링 |
 |------|-------------|--------|
 | B&W | 0 | 흰 배경 + 검은 선 |
-| Pastel | 1 | 원본 색 워시 격자 배경(`feGaussianBlur`로 블러 처리) + 검은 선 |
+| Color | 1 | 원본 색 워시 격자 배경(`feGaussianBlur`로 블러 처리) + 검은 선 |
 
 배경 블러 반경은 `max(긴 변 / 16, 10)`으로 이미지 크기에 비례한다.
 
@@ -439,7 +439,7 @@ Edge(임계값)     ──→ Sobel 에지 검출 백분위 (80–99, 기본 90)
                      80으로 낮추면 머리카락·피부 텍스처가 크게 늘어난다.
                      인물 사진 실측: 90에서 얼굴 안쪽이 비고, 85에서 눈·코·입이
                      에지 맵에 나타난다 (에지 픽셀 2.32% → 3.00%)
-Color(색상모드)  ──→ 0=흑백 / 1=파스텔 배경 (기본 흑백)
+Color(색상모드)  ──→ 0=흑백 / 1=배경 워시 (기본 흑백)
 Stroke(두께)     ──→ stroke weight 계산의 기준값 (1.0–5.0, 기본 2.0)
 Lines(선 개수)   ──→ 최종 선택 선 개수 (20–200, 기본 60)
                      배경이 복잡한 사진에서 이목구비가 안 나오면 이 값을 올린다.

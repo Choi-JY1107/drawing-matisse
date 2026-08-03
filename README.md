@@ -20,8 +20,8 @@
   끊긴 특징이 하나의 선이 됨)
 - 자동 크롭으로 피사체 영역을 찾아 확대 (배경이 넓은 사진에서 얼굴이 살아남)
 - 에지 강도 기반 선 두께 변화 — 단, 하한을 둬서 이목구비가 흐려지지 않게 함 (1.5~2.0px)
-- 원본 이미지 색상을 파스텔 톤 배경으로 변환 (선은 검은색 유지).
-  파스텔 진하기가 원본 chroma에 비례해, 검은 머리·흰 벽이 형광색으로 튀지 않음
+- 원본 이미지 색상을 흐린 배경으로 깔아준다 (선은 검은색 유지).
+  원본의 hue와 명도 순서를 유지하므로 검은 머리와 흰 벽이 구분된다
 - 길이·에지 강도·곡률·화면 위치를 합친 점수로 그릴 선 선택 (긴 배경선이 독점하지 못하게 길이 비중을 눌러 둠)
 - Debug 모드로 파이프라인 단계별 중간 결과 확인
 
@@ -58,7 +58,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 
 1. **Preprocessing** — 선화/사진 판별 → (선화) Otsu 잉크 이진화 / (사진) Gaussian blur → Sobel → 비최대 억제 → 히스테리시스 → Zhang-Suen 세선화 → (Auto-crop 시) 피사체 영역만 잘라 재전처리
 2. **Tracing** — 골격 그래프에서 가지 단위 추적 → 끊긴 가지 잇기 → RDP 단순화 → Chaikin smoothing → 점수 기반 선 선택
-3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 → (Pastel 모드) 파스텔 배경 레이어 합성 → SVG 출력
+3. **Rendering** — Catmull-Rom → cubic Bézier 변환 → 에지 강도 기반 두께 → (Color 모드) 배경 워시 레이어 합성 → SVG 출력
 
 ### 문서
 
@@ -67,7 +67,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | [docs/pipeline.md](docs/pipeline.md) | 단계별 데이터 흐름, 파라미터, 기준값 |
 | [docs/improvements.md](docs/improvements.md) | 선화 품질 개선 기록과 실패한 시도 |
 | [docs/refactoring.md](docs/refactoring.md) | 레이어 규칙, 구조 정리 기록, 골든 출력 검증법 |
-| [docs/palette.md](docs/palette.md) | Pastel 모드 배경 색 계산과 실측값 |
+| [docs/palette.md](docs/palette.md) | Color 모드 배경 색 계산과 실측값 |
 | [docs/bem.md](docs/bem.md) | CSS 클래스 네이밍 규칙, UI 서체·대비·정렬 결정 |
 
 ## 파라미터
@@ -75,7 +75,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | 파라미터 | 설명 | 범위 | 기본값 |
 |---------|------|------|--------|
 | Quality | 처리 해상도 | Original / High / Medium / Low | Medium |
-| Color | 색상 모드 (Pastel은 원본 색을 흐린 배경으로 깔아준다) | B&W / Pastel | B&W |
+| Color | 색상 모드 (Color는 원본 색을 흐린 배경으로 깔아준다) | B&W / Color | B&W |
 | Auto-crop | 피사체 영역 자동 확대 (배경이 복잡하면 가드가 거부) | on / off | on |
 | Edge | 에지 검출 감도 — **낮출수록 디테일이 늘어난다** | 80–99 | 90 |
 | Stroke | 선 두께 기준값 (해상도에 비례해 조정) | 1.0–5.0 | 2.0 |

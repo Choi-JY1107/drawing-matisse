@@ -40,7 +40,7 @@ CSS 클래스명에 BEM(Block__Element--Modifier) 방법론을 적용.
 .field__value               슬라이더 현재값
 .field__hint                파라미터 설명 (컨트롤 아래 한 줄)
 .workspace__frame--original 원본 프레임
-.swatch__chip--pastel       파스텔 스와치
+.swatch__chip--color        컬러 모드 스와치
 .status--error              에러 상태
 ```
 

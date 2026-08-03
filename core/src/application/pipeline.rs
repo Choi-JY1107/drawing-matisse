@@ -34,7 +34,7 @@ const JOIN_GAP: f64 = 5.0;
 
 /// 단일 파이프라인 진입점.
 /// step: 1=preprocessing, 2=tracing, 3=rendering(기본)
-/// color_mode: 0=흑백, 1=파스텔
+/// color_mode: 0=흑백, 1=컬러
 pub fn process(buffer: &[u8], config: &PipelineConfig) -> String {
     let Some(img) = decode::decode_and_resize(buffer, config.max_dimension) else {
         return svg::create_svg_error("Failed to decode image");
@@ -194,7 +194,7 @@ fn render(
 
     if config.color_mode == 1 {
         let cells = color::sample_grid_colors(img);
-        return svg::create_svg_pastel(&paths, &cells, width, height);
+        return svg::create_svg_color(&paths, &cells, width, height);
     }
 
     svg::create_svg_bw(&paths, width, height)

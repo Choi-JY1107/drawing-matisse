@@ -18,7 +18,7 @@ export function getParameters(): PipelineParams {
 function getSelectedColorMode(): number {
   for (const radio of dom.colorModeRadios) {
     if (radio.checked) {
-      return radio.value === 'pastel' ? 1 : 0;
+      return radio.value === 'color' ? 1 : 0;
     }
   }
   return 0;

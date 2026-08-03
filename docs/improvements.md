@@ -897,6 +897,22 @@ smallest_covering_box → col 2..15, row 0..6   ← 화면 위쪽 = 간판
 
 편차를 luma 기준으로 줄이므로 hue가 돌지 않는다. 팔레트 없이도 빨강은 빨강으로 남는다.
 
+**이름도 같이 바꿨다.** 파스텔 팔레트가 없어졌으므로 「Pastel」은 실제와 맞지 않는다.
+
+| 위치 | 예전 | 지금 |
+|------|------|------|
+| UI 모드 라벨 | `Pastel` | `Color` |
+| UI 필드 라벨 | `Palette` | `Mode` |
+| 라디오 `value` / `params.ts` | `pastel` | `color` |
+| CSS 클래스 | `.swatch__chip--pastel` | `.swatch__chip--color` |
+| Rust 함수 | `create_svg_pastel()` | `create_svg_color()` |
+| 골든 케이스 이름 | `step3-pastel` | `step3-color` |
+
+`color_mode` 파라미터 이름과 값(0=흑백, 1=컬러)은 그대로다 — WASM 플랫 인자
+순서에 얽혀 있고 이미 중립적인 이름이다.
+`improvements.md`의 개선 E·J·R은 **그 시점의 기록이므로 고치지 않았다** (앵커도
+깨진다). 그때 이 모드의 이름은 실제로 Pastel이었다.
+
 ### 효과
 
 | 입력 (luma) | 예전 | 지금 (luma) | 검은 선 대비 |

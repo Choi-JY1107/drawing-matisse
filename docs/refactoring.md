@@ -130,7 +130,7 @@ npm run diagnose    # 값이 깨졌을 때 viewBox·path 개수를 찍어본다
 
 | 테스트 | 지키는 것 |
 |--------|----------|
-| `golden_outputs_unchanged` | 13개 케이스의 출력 (step 1/2/3 × B&W/Pastel × 크롭 on·off × 굵기·해상도·Lines 변형) |
+| `golden_outputs_unchanged` | 13개 케이스의 출력 (step 1/2/3 × B&W/Color × 크롭 on·off × 굵기·해상도·Lines 변형) |
 | `paths_are_covered` | 합성 선화가 **잉크 경로**를, 합성 사진이 **에지 경로**를 탄다 |
 | `crop_branch_is_exercised` | 자동 크롭이 실제로 발동한다 (= 2패스 전처리가 검사된다). 선화 입력도 크롭이 걸리게 만들어, 「판정은 1패스에서 한 번만」 불변식까지 덮는다 |
 | `bad_input_returns_error_svg` | 잘못된 입력이 패닉이 아니라 에러 SVG로 끝난다 (WASM에서 패닉은 복구 불가) |

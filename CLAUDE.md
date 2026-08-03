@@ -35,9 +35,9 @@ src/
       selection.rs              점수(길이·강도·곡률·중심) 기반 공간 분산 선택
     rendering/                폴리라인 → SVG
       bezier.rs                 Catmull-Rom → cubic Bézier
-      color.rs                  8x8 격자 색상 샘플링 → 파스텔 매핑
+      color.rs                  8x8 격자 색상 샘플링 → 배경 워시 매핑
       stroke.rs                 경로별 stroke 두께 (scaled_width — 해상도 비례)
-      svg.rs                    SVG 문자열 생성 (흑백/파스텔/디버그/에러)
+      svg.rs                    SVG 문자열 생성 (흑백/컬러/디버그/에러)
   application/
     pipeline.rs               process 오케스트레이션 (전처리 2패스 + 3단계)
   infrastructure/

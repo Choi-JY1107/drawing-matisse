@@ -9,8 +9,8 @@ pub fn create_svg_bw(paths: &[(String, f64)], width: u32, height: u32) -> String
     close(svg)
 }
 
-/// 파스텔 SVG (블러 처리된 색상 배경 + 검은 선)
-pub fn create_svg_pastel(
+/// 컬러 SVG (원본 색을 흐리게 깐 배경 + 검은 선)
+pub fn create_svg_color(
     paths: &[(String, f64)],
     cells: &[ColorCell],
     width: u32,

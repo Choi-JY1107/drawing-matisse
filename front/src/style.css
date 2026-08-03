@@ -362,7 +362,7 @@ body {
   background: var(--ink);
 }
 
-.swatch__chip--pastel {
+.swatch__chip--color {
   background: linear-gradient(135deg, #f4a0a0, #f4d4a0, #a0f4a0, #a0d4f4, #c4a0f4);
 }
 
