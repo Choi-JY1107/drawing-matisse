@@ -18,74 +18,101 @@
         <p class="header__subtitle">Transform photographs into pure line</p>
       </header>
 
-      <section class="debug">
-        <label class="debug__toggle">
-          <input type="checkbox" id="debugMode">
-          Debug
+      <section class="toolbar">
+        <div class="toolbar__actions">
+          <input type="file" id="fileInput" accept="image/*" hidden />
+          <button class="btn btn--ink" id="uploadBtn">Select Image</button>
+          <button class="btn btn--accent" id="captureBtn">Capture</button>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="debugMode" />
+          <span class="toggle__text">Debug</span>
         </label>
-        <button class="debug__step-btn" id="nextStepBtn" hidden disabled>Next: 1. Preprocessing</button>
-        <span class="debug__step-desc" id="stepDesc" hidden></span>
       </section>
 
-      <section class="controls">
-        <input type="file" id="fileInput" accept="image/*" hidden />
-        <button class="controls__upload" id="uploadBtn">Select Image</button>
-        <button class="controls__upload controls__upload--capture" id="captureBtn">Capture</button>
+      <section class="steps">
+        <button class="btn btn--accent btn--small" id="nextStepBtn" hidden disabled>Next: 1. Preprocessing</button>
+        <span class="steps__desc" id="stepDesc" hidden></span>
+      </section>
 
-        <div class="controls__param">
-          <label class="controls__param-label" for="quality">Quality</label>
-          <select class="controls__param-select" id="quality">
-            <option value="0">Original</option>
-            <option value="1200">High</option>
-            <option value="800" selected>Medium</option>
-            <option value="400">Low</option>
-          </select>
+      <section class="panel">
+        <div class="group" role="group" aria-labelledby="groupSource">
+          <h2 class="group__title" id="groupSource">Source</h2>
+
+          <div class="field">
+            <label class="field__label" for="quality">Quality</label>
+            <select class="field__select" id="quality" aria-describedby="qualityHint">
+              <option value="0">Original</option>
+              <option value="1200">High</option>
+              <option value="800" selected>Medium</option>
+              <option value="400">Low</option>
+            </select>
+            <p class="field__hint" id="qualityHint">높이면 디테일이 늘고 변환이 느려짐</p>
+          </div>
+
+          <div class="field">
+            <span class="field__label">Framing</span>
+            <label class="toggle">
+              <input type="checkbox" id="autoCrop" checked aria-describedby="framingHint" />
+              <span class="toggle__text">Auto-crop</span>
+            </label>
+            <p class="field__hint" id="framingHint">피사체를 찾아 확대한다. 배경이 복잡하면 건너뜀</p>
+          </div>
         </div>
 
-        <div class="controls__param">
-          <label class="controls__param-label" for="autoCrop">
-            <input type="checkbox" id="autoCrop" checked />
-            Auto-crop
-          </label>
+        <div class="group" role="group" aria-labelledby="groupLine">
+          <h2 class="group__title" id="groupLine">Line</h2>
+
+          <div class="field">
+            <label class="field__label" for="threshold">Edge</label>
+            <input class="field__range" type="range" id="threshold" min="80" max="99" value="90" aria-describedby="edgeHint" />
+            <span class="field__value" id="thresholdVal">90</span>
+            <p class="field__hint" id="edgeHint">낮출수록 디테일이 늘어난다 (얼굴이 비면 85)</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="strokeWidth">Stroke</label>
+            <input class="field__range" type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" aria-describedby="strokeHint" />
+            <span class="field__value" id="strokeWidthVal">2.0</span>
+            <p class="field__hint" id="strokeHint">선 두께 기준값. 해상도에 맞춰 조정된다</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="lineCount">Lines</label>
+            <input class="field__range" type="range" id="lineCount" min="20" max="200" step="1" value="60" aria-describedby="linesHint" />
+            <span class="field__value" id="lineCountVal">60</span>
+            <p class="field__hint" id="linesHint">그릴 선의 상한. 후보보다 늘려도 그대로다</p>
+          </div>
         </div>
 
-        <div class="controls__param">
-          <label class="controls__param-label" for="threshold">Edge</label>
-          <input class="controls__param-range" type="range" id="threshold" min="80" max="99" value="90" />
-          <span class="controls__param-value" id="thresholdVal">90</span>
-        </div>
+        <div class="group" role="group" aria-labelledby="groupInk">
+          <h2 class="group__title" id="groupInk">Ink</h2>
 
-        <div class="color-mode">
-          <label class="color-mode__option">
-            <input type="radio" name="colorMode" value="bw" checked />
-            <span class="color-mode__swatch color-mode__swatch--bw"></span>
-            B&W
-          </label>
-          <label class="color-mode__option">
-            <input type="radio" name="colorMode" value="pastel" />
-            <span class="color-mode__swatch color-mode__swatch--pastel"></span>
-            Pastel
-          </label>
-        </div>
-
-        <div class="controls__param">
-          <label class="controls__param-label" for="strokeWidth">Stroke</label>
-          <input class="controls__param-range" type="range" id="strokeWidth" min="1" max="5" step="0.5" value="2" />
-          <span class="controls__param-value" id="strokeWidthVal">2.0</span>
-        </div>
-
-        <div class="controls__param">
-          <label class="controls__param-label" for="lineCount">Lines</label>
-          <input class="controls__param-range" type="range" id="lineCount" min="20" max="200" step="1" value="60" />
-          <span class="controls__param-value" id="lineCountVal">60</span>
+          <div class="field">
+            <span class="field__label">Palette</span>
+            <div class="swatches">
+              <label class="swatch">
+                <input type="radio" name="colorMode" value="bw" checked aria-describedby="paletteHint" />
+                <span class="swatch__chip swatch__chip--bw"></span>
+                <span class="swatch__text">B&amp;W</span>
+              </label>
+              <label class="swatch">
+                <input type="radio" name="colorMode" value="pastel" aria-describedby="paletteHint" />
+                <span class="swatch__chip swatch__chip--pastel"></span>
+                <span class="swatch__text">Pastel</span>
+              </label>
+            </div>
+            <p class="field__hint" id="paletteHint">Pastel은 파스텔 배경 위에 검은 선을 그린다</p>
+          </div>
         </div>
       </section>
 
       <section class="camera" id="cameraSection" hidden>
         <video class="camera__video" id="cameraVideo" autoplay playsinline></video>
         <div class="camera__actions">
-          <button class="camera__btn" id="shutterBtn">Shoot</button>
-          <button class="camera__btn camera__btn--close" id="closeCameraBtn">Close</button>
+          <button class="btn btn--ink" id="shutterBtn">Shoot</button>
+          <button class="btn btn--quiet" id="closeCameraBtn">Close</button>
         </div>
         <canvas class="camera__canvas" id="captureCanvas" hidden></canvas>
       </section>
@@ -104,7 +131,7 @@
         </div>
       </section>
 
-      <div class="status" id="status"></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

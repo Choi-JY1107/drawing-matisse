@@ -68,7 +68,7 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 | [docs/improvements.md](docs/improvements.md) | 선화 품질 개선 기록과 실패한 시도 |
 | [docs/refactoring.md](docs/refactoring.md) | 레이어 규칙, 구조 정리 기록, 골든 출력 검증법 |
 | [docs/palette.md](docs/palette.md) | 파스텔 색상표와 적용 방식 |
-| [docs/bem.md](docs/bem.md) | CSS 클래스 네이밍 규칙 |
+| [docs/bem.md](docs/bem.md) | CSS 클래스 네이밍 규칙, UI 서체·대비·정렬 결정 |
 
 ## 파라미터
 
@@ -76,11 +76,15 @@ npm run lint    # 전체 lint (Rust clippy + ESLint)
 |---------|------|------|--------|
 | Quality | 처리 해상도 | Original / High / Medium / Low | Medium |
 | Color | 색상 모드 | B&W / Pastel | B&W |
-| Auto-crop | 피사체 영역 자동 확대 | on / off | on |
-| Edge | 에지 검출 감도 | 80–99 | 90 |
+| Auto-crop | 피사체 영역 자동 확대 (배경이 복잡하면 가드가 거부) | on / off | on |
+| Edge | 에지 검출 감도 — **낮출수록 디테일이 늘어난다** | 80–99 | 90 |
+| Stroke | 선 두께 기준값 (해상도에 비례해 조정) | 1.0–5.0 | 2.0 |
+| Lines | 그릴 선의 **상한** — 후보 수를 넘으면 그림이 변하지 않는다 | 20–200 | 60 |
 
-| Stroke | 선 두께 | 1.0–5.0 | 2.0 |
-| Lines | 그릴 선 개수 | 20–200 | 60 |
+각 파라미터의 설명은 UI에도 컨트롤 아래 한 줄로 표시된다. 문구는
+[docs/pipeline.md](docs/pipeline.md#파라미터-영향-범위)의 「파라미터 영향 범위」에서
+가져오므로, 파이프라인 동작을 고치면 `index.html`의 `.field__hint`도 같이 고칠 것
+([docs/bem.md](docs/bem.md#파라미터-설명은-항상-보이고-출처가-있다)).
 
 ## 알려진 한계
 
